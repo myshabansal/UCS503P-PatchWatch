@@ -27,14 +27,15 @@ First run takes 1–2 minutes (installing dependencies). Every run after that is
 
 ## Demo script (for presenting)
 
-1. **Register** a new account (this part is UI-only for now — see "What's real" below) → you land on an empty **Projects** page.
-2. Click **New project**, name it e.g. `demo-app`, create it → you're taken to the upload page.
-3. Drag in **`backend/sample_package.json`** (included in this folder) — it has a couple of deliberately old packages (`lodash@4.17.15`, `minimist@1.2.0`) so the scan actually finds something.
-4. Click **Run scan** — this is a *real* network call: your FastAPI backend parses the file and queries the live OSV.dev API for each dependency, right now, not canned data.
-5. You land on the **Dashboard**: risk score gauge, severity-coded dependency table, priority fixes, scan-history chart.
-6. Click **Rescan** to show it can re-check a project; click **Projects** in the sidebar to show multiple projects tracked at once.
+1. **Register** a new account (this part is UI-only for now — see "What's real" below) → you land on the **Projects** page.
+2. Click **New project**, name it e.g. `express-api`, create it → you're taken to the upload page.
+3. Drag in **`Backend/samples/node-express-boilerplate-STEP1-original.json`** — the real dependency list of a public GitHub project (see `Backend/samples/README.md`).
+4. Click **Run scan** — this is a *real* network call: the FastAPI backend parses the file, queries the live OSV.dev API for every dependency and the npm registry for latest versions and licenses.
+5. On the **Dashboard**: highest CVSS score (10.0 Critical), Critical/High counts, priority fixes with CVSS, the CVSS charts, the dependency table and the interactive dependency graph.
+6. In **Priority fixes**, click **Upgrade to … & rescan** on the top fix, then the next one — each click upgrades that package in the project's file and scans again, so the score and the **Highest CVSS per scan** trend drop (10.0 → 9.8 → 8.1 → … → 0.0).
+7. **Rescan** re-checks the same file against the latest advisories (same result unless something changed); **upload a new file** under it scans an updated `package.json`. **Reset trend** starts the trend line again.
 
-**Have a backup ready:** OSV.dev needs real internet access. Test this tonight on the wifi/network you'll actually present on. If it's blocked, the scan still runs end-to-end and returns a graceful "0 vulnerabilities found" result rather than crashing — mention that your error-handling covers API failures (see `backend/app/services/vuln_checker.py`), which is true either way.
+**Have a backup ready:** OSV.dev needs real internet access. Test this tonight on the wifi/network you'll actually present on. If it's blocked, the scan still runs end-to-end and returns a graceful "0 vulnerabilities found" result rather than crashing — mention that your error-handling covers API failures (see `Backend/app/services/vuln_checker.py`), which is true either way.
 
 ---
 
@@ -49,7 +50,7 @@ Built by a 3-person team in phases — be upfront about this if asked, it shows 
 | Login / Register / multiple Projects | **Mocked in the browser** (`localStorage`) — the backend doesn't have user accounts or a Projects table yet. This was a deliberate scope call so the frontend team could build ahead of the backend. |
 | CVSS scores | **Real, industry standard.** Each vulnerability's official CVSS v3.1 / v4.0 base score (0.0–10.0, FIRST.org formula) is computed from the vector in the advisory. The project score is the highest CVSS among its vulnerabilities, rated Low 0.1–3.9 · Medium 4.0–6.9 · High 7.0–8.9 · Critical 9.0–10. |
 | Latest version / outdated status | **Real.** Backend asks the npm registry for each package's latest version and classifies the gap (patch / minor / major). Installed version = the *lowest* version the declared range allows, since there is no lockfile. |
-| License check | **Real.** License read from the npm registry and compared with the allow-list in `backend/license_policy.json` (edit it to change your policy). Non-allowed → "review", missing → "unknown". |
+| License check | **Real.** License read from the npm registry and compared with the allow-list in `Backend/license_policy.json` (edit it to change your policy). Non-allowed → "review", missing → "unknown". |
 | Dependency graph | **Real.** Direct dependencies plus their declared sub-dependencies, drawn with Cytoscape. Click a node for details, drag to pan, Ctrl+scroll to zoom. Sub-dependencies are shown but **not** vulnerability-checked, only direct ones are. |
 | `package-lock.json` / `requirements.txt` support | Not built yet — backend currently only parses `package.json`. |
 
