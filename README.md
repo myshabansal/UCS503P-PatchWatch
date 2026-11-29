@@ -47,7 +47,7 @@ Built by a 3-person team in phases — be upfront about this if asked, it shows 
 | Upload → parse → OSV.dev scan → store → display | **Real.** Live network call to OSV.dev, real SQLite persistence. |
 | Scan history, dependency table, severity badges | **Real data**, driven by the actual scan response. |
 | Login / Register / multiple Projects | **Mocked in the browser** (`localStorage`) — the backend doesn't have user accounts or a Projects table yet. This was a deliberate scope call so the frontend team could build ahead of the backend. |
-| Risk score (0–100) | Computed **client-side** from the real severity counts — the backend doesn't have a risk-scoring engine yet. |
+| CVSS scores | **Real, industry standard.** Each vulnerability's official CVSS v3.1 / v4.0 base score (0.0–10.0, FIRST.org formula) is computed from the vector in the advisory. The project score is the highest CVSS among its vulnerabilities, rated Low 0.1–3.9 · Medium 4.0–6.9 · High 7.0–8.9 · Critical 9.0–10. |
 | Latest version / outdated status | **Real.** Backend asks the npm registry for each package's latest version and classifies the gap (patch / minor / major). Installed version = the *lowest* version the declared range allows, since there is no lockfile. |
 | License check | **Real.** License read from the npm registry and compared with the allow-list in `backend/license_policy.json` (edit it to change your policy). Non-allowed → "review", missing → "unknown". |
 | Dependency graph | **Real.** Direct dependencies plus their declared sub-dependencies, drawn with Cytoscape. Click a node for details, drag to pan, Ctrl+scroll to zoom. Sub-dependencies are shown but **not** vulnerability-checked, only direct ones are. |
