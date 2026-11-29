@@ -1,0 +1,15 @@
+{
+  "_comment": "PatchWatch license policy. Licenses listed in 'allowed' pass. Any other license (e.g. GPL-3.0, MPL-2.0) is flagged 'review'. A missing license is flagged 'unknown'. Both review and unknown count as license warnings. Edit this list to change the policy - no code or UI change needed.",
+  "allowed": [
+    "MIT",
+    "Apache-2.0",
+    "BSD-2-Clause",
+    "BSD-3-Clause",
+    "ISC",
+    "0BSD",
+    "Unlicense",
+    "CC0-1.0",
+    "BlueOak-1.0.0",
+    "Python-2.0"
+  ]
+}
