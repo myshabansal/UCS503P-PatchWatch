@@ -62,6 +62,11 @@ export function ProjectsPage() {
                     ? `Last scan ${new Date(project.lastScanAt).toLocaleDateString()}`
                     : 'Not scanned yet'}
                 </span>
+                {project.lastScanAt && project.riskScore > 0 && (
+                  <span className="font-mono text-sm font-medium text-slate-600" title="Highest CVSS base score in the last scan">
+                    CVSS {project.riskScore.toFixed(1)}
+                  </span>
+                )}
                 <RiskCategoryBadge category={project.riskCategory} />
               </div>
             </Link>
