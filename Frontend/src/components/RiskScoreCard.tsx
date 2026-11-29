@@ -43,9 +43,7 @@ export function RiskScoreCard({ score, category }: { score: number; category: Ri
           <RiskCategoryBadge category={category} />
         </div>
         <p className="mt-3 max-w-[16rem] text-sm text-slate-500">
-          A PatchWatch-specific score based on vulnerability severity, staleness, and license
-          policy — not an industry-standard rating.
-        </p>
+          A PatchWatch-specific score based on the severity of known vulnerabilities — not an industry-standard rating. Outdated and license data are shown separately.</p>
       </div>
     </div>
   )

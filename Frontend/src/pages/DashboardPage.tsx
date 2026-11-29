@@ -1,12 +1,12 @@
 import { useEffect, useState } from 'react'
 import { Link, Navigate, useParams } from 'react-router-dom'
-import { Waypoints } from 'lucide-react'
 import { AppLayout } from '../layouts/AppLayout'
 import { StatCard } from '../components/StatCard'
 import { RiskScoreCard } from '../components/RiskScoreCard'
 import { RiskHistoryChart } from '../components/RiskHistoryChart'
 import { PriorityFixList } from '../components/PriorityFixList'
 import { DependencyTable } from '../components/DependencyTable'
+import { DependencyGraph } from '../components/DependencyGraph'
 import { useBackendHealth } from '../hooks/useBackendHealth'
 import { fetchProjectDashboard } from '../services/mockData'
 import type { ProjectDashboardData } from '../types/project'
@@ -71,17 +71,28 @@ export function DashboardPage() {
     )
   }
 
-  const { project, summary, priorityFixes, dependencies, scanHistory } = data
-  const isLiveScanData = summary.outdatedCount === null
+  const { project, summary, priorityFixes, dependencies, scanHistory, graph } = data
+  // Scans saved before dependency-health data existed have no outdated/license numbers.
+  const isLegacyScan = summary.outdatedCount === null && !graph && (data.notes ?? []).length === 0
+  const notes = data.notes ?? []
 
   return (
     <AppLayout>
       <div className="mx-auto max-w-5xl px-8 py-10">
-        {isLiveScanData && (
+        {isLegacyScan && (
           <div className="mb-6 rounded-lg bg-brand-light px-4 py-2.5 text-sm text-brand">
-            Live scan data from the backend&apos;s OSV.dev lookup. Outdated-version and license
-            checks aren&apos;t implemented on the backend yet, so those stats show as{' '}
-            <span className="font-mono">—</span>.
+            This scan was saved before outdated-version, license and graph data existed. Use{' '}
+            <span className="font-medium">Rescan</span> and upload the file again to fill them in.
+          </div>
+        )}
+        {notes.length > 0 && (
+          <div className="mb-6 rounded-lg border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-800">
+            <p className="font-medium">Read this before trusting the numbers</p>
+            <ul className="mt-1 list-disc space-y-1 pl-5">
+              {notes.map((note) => (
+                <li key={note}>{note}</li>
+              ))}
+            </ul>
           </div>
         )}
 
@@ -114,8 +125,8 @@ export function DashboardPage() {
             <StatCard label="Vulnerable" value={summary.vulnerableDependencies} tone="high" />
             <StatCard label="Critical" value={summary.criticalCount} tone="critical" />
             <StatCard label="High" value={summary.highCount} tone="high" />
-            <StatCard label="Outdated" value={summary.outdatedCount} />
-            <StatCard label="License warnings" value={summary.licenseWarnings} />
+            <StatCard label="Outdated" value={summary.outdatedCount} unavailableHint="Not available for this scan" />
+            <StatCard label="License warnings" value={summary.licenseWarnings} unavailableHint="Not available for this scan" />
           </div>
         </div>
 
@@ -142,12 +153,15 @@ export function DashboardPage() {
           </div>
         </div>
 
-        <div className="mt-6 flex items-center gap-3 rounded-xl border border-dashed border-slate-200 px-5 py-6 text-slate-400">
-          <Waypoints className="h-5 w-5" strokeWidth={1.5} />
-          <p className="text-sm">
-            Dependency graph — available once the graph visualization phase ships. It&apos;ll show
-            how vulnerable and outdated packages connect through the dependency tree.
-          </p>
+        <div className="mt-6">
+          {graph ? (
+            <DependencyGraph graph={graph} dependencies={dependencies} />
+          ) : (
+            <div className="rounded-xl border border-dashed border-slate-200 px-5 py-6 text-sm text-slate-400">
+              The dependency graph appears after a scan that includes dependency data. Use{' '}
+              <span className="font-medium text-slate-500">Rescan</span> to build it.
+            </div>
+          )}
         </div>
 
         <div className="mt-8 flex justify-end">

@@ -8,11 +8,13 @@ export function FileDropzone({ onFileSelected }: { onFileSelected: (file: File) 
 
   function handleFile(file: File | undefined) {
     if (!file) return
-    // Restricted to package.json: the backend's scanner only parses that
-    // format right now (no package-lock.json or requirements.txt support yet).
-    if (file.name.toLowerCase() !== 'package.json') {
+    // Any .json file is accepted — the backend only checks the extension
+    // (app/main.py), not the filename, and expects npm's package.json shape
+    // ({"dependencies": {...}, "devDependencies": {...}}) inside it. It
+    // doesn't parse package-lock.json or requirements.txt yet.
+    if (!file.name.toLowerCase().endsWith('.json')) {
       setRejectionMessage(
-        `"${file.name}" isn't supported yet. PatchWatch currently only scans package.json.`,
+        `"${file.name}" isn't supported yet. PatchWatch currently only scans .json files shaped like package.json.`,
       )
       return
     }
@@ -48,10 +50,11 @@ export function FileDropzone({ onFileSelected }: { onFileSelected: (file: File) 
           strokeWidth={1.5}
         />
         <p className="mt-3 text-sm font-medium text-slate-700">
-          Drag package.json here, or click to browse
+          Drag a package.json-style .json file here, or click to browse
         </p>
         <p className="mt-1 font-mono text-xs text-slate-400">
-          package.json only, for now — package-lock.json and requirements.txt are next
+          Any filename works, as long as it's .json — package-lock.json and requirements.txt
+          parsing are next
         </p>
         <input
           ref={inputRef}

@@ -47,10 +47,14 @@ export function UploadDependenciesPage() {
       // queries OSV.dev for each dependency, and persists the scan.
       const scan = await uploadScan(file)
       const priorHistory = getPriorScanHistory(projectId)
+      // Don't rely on the page-load fetch having finished: look the project up again so
+      // the dashboard (and graph centre node) always carry the real project name.
+      const current =
+        project ?? (await fetchProjectDashboard(projectId).then((d) => d.project).catch(() => null))
       const dashboard = mapScanToDashboard(
         projectId,
-        project?.name ?? file.name,
-        project?.description,
+        current?.name ?? file.name,
+        current?.description,
         scan,
         priorHistory,
       )
@@ -71,8 +75,8 @@ export function UploadDependenciesPage() {
       <div className="mx-auto max-w-2xl px-8 py-10">
         <h1 className="text-2xl font-semibold text-slate-900">Upload dependencies</h1>
         <p className="mt-1 text-sm text-slate-500">
-          Upload <span className="font-mono">package.json</span> to scan this project for known
-          vulnerabilities via OSV.dev.
+          Upload a <span className="font-mono">package.json</span>-style .json file (any
+          filename) to scan this project for known vulnerabilities via OSV.dev.
         </p>
 
         <div className="mt-6">

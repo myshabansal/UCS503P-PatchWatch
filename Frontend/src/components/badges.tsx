@@ -60,12 +60,26 @@ export function StatusBadge({ status }: { status: DependencyStatus }) {
   )
 }
 
-const licenseStyles: Record<LicenseStatus, string> = {
-  allowed: 'text-slate-600',
-  review: 'text-amber-700',
-  unknown: 'text-slate-400',
-}
-
 export function LicenseLabel({ license, status }: { license: string; status: LicenseStatus }) {
-  return <span className={`font-mono text-xs ${licenseStyles[status]}`}>{license}</span>
+  if (status === 'review') {
+    return (
+      <span
+        title="Not on the allowed-license list (backend/license_policy.json) - review before use"
+        className="inline-flex items-center rounded-md bg-amber-50 px-2 py-0.5 font-mono text-xs font-medium text-amber-700"
+      >
+        {license}
+      </span>
+    )
+  }
+  if (status === 'unknown') {
+    return (
+      <span
+        title="No license information was found for this package"
+        className="font-mono text-xs text-slate-400"
+      >
+        {license === 'Unknown' ? 'Unknown' : license}
+      </span>
+    )
+  }
+  return <span className="font-mono text-xs text-slate-600">{license}</span>
 }

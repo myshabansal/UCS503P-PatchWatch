@@ -24,6 +24,7 @@ export interface Dependency {
   license: string
   licenseStatus: LicenseStatus
   riskScore: number
+  dev?: boolean
 }
 
 export interface PriorityFix {
@@ -39,6 +40,30 @@ export interface ScanHistoryPoint {
   riskScore: number
 }
 
+export interface GraphNode {
+  id: string
+  label: string
+  kind: 'root' | 'direct' | 'transitive'
+  /** Resolved version for direct deps, declared range (e.g. "^1.2.0") for transitive ones. */
+  version: string | null
+  dev: boolean
+  vulnerable: boolean
+  severity: Severity | null
+  updateType: DependencyStatus
+  licenseStatus: LicenseStatus
+}
+
+export interface GraphEdge {
+  source: string
+  target: string
+}
+
+export interface GraphData {
+  nodes: GraphNode[]
+  edges: GraphEdge[]
+  truncatedTransitive: number
+}
+
 export interface ProjectDashboardData {
   project: Project
   summary: {
@@ -46,12 +71,16 @@ export interface ProjectDashboardData {
     vulnerableDependencies: number
     criticalCount: number
     highCount: number
-    // Not available from the backend yet (no outdated-version check, no
-    // license policy engine) — null rather than a fabricated 0.
+    // null = not available for this scan (older scan, or the registry was unreachable)
+    // rather than a fabricated 0.
     outdatedCount: number | null
     licenseWarnings: number | null
   }
   priorityFixes: PriorityFix[]
   dependencies: Dependency[]
   scanHistory: ScanHistoryPoint[]
+  /** Absent on scans saved before the graph existed. */
+  graph?: GraphData | null
+  /** Plain-language caveats about this scan (failed lookups etc.), shown on the dashboard. */
+  notes?: string[]
 }

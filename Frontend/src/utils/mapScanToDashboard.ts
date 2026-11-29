@@ -1,16 +1,24 @@
-import type { Dependency, PriorityFix, ProjectDashboardData, Severity } from '../types/project'
-import type { BackendSeverity, ScanDetail } from '../types/scan'
+import type {
+  Dependency,
+  GraphData,
+  PriorityFix,
+  ProjectDashboardData,
+  Severity,
+} from '../types/project'
+import type { BackendSeverity, ScanDetail, ScanFinding } from '../types/scan'
 
 /**
- * Maps a real backend ScanDetail (backend/app/main.py `serialize_scan`) onto
- * the dashboard's display shape. The backend only returns *findings*
- * (vulnerable packages) plus a total count — it doesn't return every scanned
- * dependency's name/version, so the dependency table below can only show
- * packages that have at least one finding. Non-vulnerable dependencies are
- * summarized as a count, never invented as rows.
+ * Maps a real backend ScanDetail (backend/app/main.py `serialize_scan`) onto the
+ * dashboard's display shape.
  *
- * Fields the backend doesn't provide yet (license, latest version, outdated
- * status, a 0–100 risk score) are left null/unknown rather than faked.
+ * - New backend (scan.dependencies present): one row per dependency with its real
+ *   latest version, update status (patch/minor/major) and license from the npm
+ *   registry, plus the dependency graph.
+ * - Older scans (no dependency list): only vulnerable packages can be shown, and the
+ *   outdated / license stats stay `null` ("—") instead of being invented.
+ *
+ * Versions are the *minimum* the declared range allows (there is no lockfile), so
+ * "outdated" means "the declared range starts behind the latest release".
  */
 
 const SEVERITY_RANK: Record<BackendSeverity, number> = {
@@ -21,8 +29,8 @@ const SEVERITY_RANK: Record<BackendSeverity, number> = {
   UNKNOWN: 0,
 }
 
-function toFrontendSeverity(severity: BackendSeverity): Severity | null {
-  switch (severity) {
+function toFrontendSeverity(severity: string | null | undefined): Severity | null {
+  switch ((severity ?? '').toUpperCase()) {
     case 'CRITICAL':
       return 'critical'
     case 'HIGH':
@@ -36,10 +44,8 @@ function toFrontendSeverity(severity: BackendSeverity): Severity | null {
   }
 }
 
-// Local heuristic only — the backend has no risk-scoring engine yet. Mirrors
-// the categories in the project brief (0-24 Low, 25-49 Moderate, 50-74 High,
-// 75-100 Critical) so the UI has *something* to show, clearly documented as
-// an approximation rather than attributed to the backend.
+// Local heuristic only — the backend has no risk-scoring engine yet. Categories
+// follow the project brief (0-24 Low, 25-49 Moderate, 50-74 High, 75-100 Critical).
 const SEVERITY_POINTS: Record<BackendSeverity, number> = {
   CRITICAL: 90,
   HIGH: 70,
@@ -55,43 +61,81 @@ function riskCategoryFor(score: number): ProjectDashboardData['project']['riskCa
   return 'Low'
 }
 
-export function mapScanToDependencies(scan: ScanDetail): Dependency[] {
-  const byPackage = new Map<string, Dependency>()
-  // Tracked alongside `byPackage` because Dependency.highestSeverity stores the
-  // frontend (lowercase) severity, but merging needs the backend rank to compare.
-  const highestBackendSeverity = new Map<string, BackendSeverity>()
+interface FindingSummary {
+  count: number
+  highest: BackendSeverity
+}
 
-  for (const finding of scan.findings) {
-    const key = `${finding.package}@${finding.version}`
-    const existing = byPackage.get(key)
-
-    if (!existing) {
-      byPackage.set(key, {
-        id: key,
-        name: finding.package,
-        version: finding.version,
-        latestVersion: null, // not available — backend doesn't check for updates yet
-        ecosystem: 'npm', // backend currently only scans package.json
-        status: 'unknown', // outdated detection not implemented yet
-        vulnerabilityCount: 1,
-        highestSeverity: toFrontendSeverity(finding.severity),
-        license: 'Unknown',
-        licenseStatus: 'unknown', // license analysis not implemented yet
-        riskScore: SEVERITY_POINTS[finding.severity],
-      })
-      highestBackendSeverity.set(key, finding.severity)
+function summariseFindings(findings: ScanFinding[]): Map<string, FindingSummary> {
+  const byPackage = new Map<string, FindingSummary>()
+  for (const f of findings) {
+    const current = byPackage.get(f.package)
+    if (!current) {
+      byPackage.set(f.package, { count: 1, highest: f.severity })
     } else {
-      existing.vulnerabilityCount += 1
-      const currentHighest = highestBackendSeverity.get(key) ?? 'UNKNOWN'
-      if (SEVERITY_RANK[finding.severity] > SEVERITY_RANK[currentHighest]) {
-        existing.highestSeverity = toFrontendSeverity(finding.severity)
-        highestBackendSeverity.set(key, finding.severity)
-      }
-      existing.riskScore = Math.max(existing.riskScore, SEVERITY_POINTS[finding.severity])
+      current.count += 1
+      if (SEVERITY_RANK[f.severity] > SEVERITY_RANK[current.highest]) current.highest = f.severity
     }
   }
+  return byPackage
+}
 
-  return [...byPackage.values()].sort((a, b) => b.riskScore - a.riskScore)
+const UPDATE_ORDER: Record<string, number> = { major: 3, minor: 2, patch: 1, unknown: 0, 'up-to-date': 0 }
+
+export function mapScanToDependencies(scan: ScanDetail): Dependency[] {
+  const findings = summariseFindings(scan.findings)
+
+  if (scan.dependencies && scan.dependencies.length > 0) {
+    const seen = new Set<string>()
+    const rows: Dependency[] = []
+    for (const d of scan.dependencies) {
+      const key = `${d.name}@${d.version ?? d.spec}`
+      if (seen.has(key)) continue
+      seen.add(key)
+      const f = findings.get(d.name)
+      rows.push({
+        id: key,
+        name: d.name,
+        version: d.version ?? d.spec,
+        latestVersion: d.latest_version,
+        ecosystem: 'npm',
+        status: d.update_type,
+        vulnerabilityCount: f?.count ?? 0,
+        highestSeverity: f ? toFrontendSeverity(f.highest) : null,
+        license: d.license ?? 'Unknown',
+        licenseStatus: d.license_status,
+        riskScore: f ? SEVERITY_POINTS[f.highest] : 0,
+        dev: d.dev,
+      })
+    }
+    return rows.sort(
+      (a, b) =>
+        b.riskScore - a.riskScore ||
+        (UPDATE_ORDER[b.status] ?? 0) - (UPDATE_ORDER[a.status] ?? 0) ||
+        a.name.localeCompare(b.name),
+    )
+  }
+
+  // Older scan: only packages with findings are known.
+  const byKey = new Map<string, Dependency>()
+  for (const finding of scan.findings) {
+    const key = `${finding.package}@${finding.version}`
+    const f = findings.get(finding.package)!
+    byKey.set(key, {
+      id: key,
+      name: finding.package,
+      version: finding.version,
+      latestVersion: null,
+      ecosystem: 'npm',
+      status: 'unknown',
+      vulnerabilityCount: f.count,
+      highestSeverity: toFrontendSeverity(f.highest),
+      license: 'Unknown',
+      licenseStatus: 'unknown',
+      riskScore: SEVERITY_POINTS[f.highest],
+    })
+  }
+  return [...byKey.values()].sort((a, b) => b.riskScore - a.riskScore)
 }
 
 export function mapScanToPriorityFixes(scan: ScanDetail): PriorityFix[] {
@@ -109,13 +153,65 @@ export function mapScanToPriorityFixes(scan: ScanDetail): PriorityFix[] {
     }))
 }
 
-export function computeOverallRisk(scan: ScanDetail): { score: number; category: ReturnType<typeof riskCategoryFor> } {
+export function computeOverallRisk(scan: ScanDetail): {
+  score: number
+  category: ReturnType<typeof riskCategoryFor>
+} {
   if (scan.findings.length === 0) {
     return { score: 0, category: 'Low' }
   }
   const points = scan.findings.map((f) => SEVERITY_POINTS[f.severity])
   const score = Math.round(points.reduce((sum, p) => sum + p, 0) / points.length)
   return { score, category: riskCategoryFor(score) }
+}
+
+function mapGraph(scan: ScanDetail, projectName: string): GraphData | null {
+  const g = scan.graph
+  if (!g || g.nodes.length === 0) return null
+  return {
+    nodes: g.nodes.map((n) => ({
+      id: n.id,
+      label: n.kind === 'root' ? projectName : n.label,
+      kind: n.kind,
+      version: n.version,
+      dev: Boolean(n.dev),
+      vulnerable: Boolean(n.vulnerable),
+      severity: toFrontendSeverity(n.severity),
+      updateType: n.update_type ?? 'unknown',
+      licenseStatus: n.license_status ?? 'unknown',
+    })),
+    edges: g.edges,
+    truncatedTransitive: g.truncated_transitive,
+  }
+}
+
+function plural(n: number, word: string): string {
+  return `${n} ${word}${n === 1 ? '' : 's'}`
+}
+
+/** Plain-language caveats so a blank/empty result is never mistaken for a clean bill of health. */
+function buildNotes(scan: ScanDetail): string[] {
+  const notes: string[] = []
+  const errors = scan.errors ?? []
+  const osvFailed = errors.filter((e) => e.error.startsWith('OSV query failed')).length
+  const unresolved = errors.filter((e) => e.error.startsWith('Version could not be resolved')).length
+
+  if (osvFailed > 0) {
+    notes.push(
+      `The vulnerability lookup (OSV.dev) failed for ${plural(osvFailed, 'package')}, so their vulnerabilities are not shown. Check the internet connection and scan again.`,
+    )
+  }
+  if (unresolved > 0) {
+    notes.push(
+      `${plural(unresolved, 'package')} use a version like "*" or a git URL, so no vulnerability check was possible.`,
+    )
+  }
+  if (scan.enriched && (scan.registry_failed ?? 0) > 0) {
+    notes.push(
+      `${plural(scan.registry_failed ?? 0, 'package')} could not be checked against the npm registry (git/URL dependency or lookup error); their status shows "Not checked".`,
+    )
+  }
+  return notes
 }
 
 export function mapScanToDashboard(
@@ -135,6 +231,11 @@ export function mapScanToDashboard(
     { scanNumber: nextScanNumber, date: scan.created_at.slice(0, 10), riskScore: score },
   ]
 
+  // If the registry was unreachable for every package, "0 outdated" would be a false
+  // claim — report "not available" instead.
+  const registryUsable =
+    Boolean(scan.enriched) && (scan.registry_failed ?? 0) < Math.max(scan.total_deps, 1)
+
   return {
     project: {
       id: projectId,
@@ -149,11 +250,13 @@ export function mapScanToDashboard(
       vulnerableDependencies: scan.vulnerable_deps,
       criticalCount: scan.severity_counts.critical,
       highCount: scan.severity_counts.high,
-      outdatedCount: null, // not implemented on the backend yet
-      licenseWarnings: null, // not implemented on the backend yet
+      outdatedCount: registryUsable ? (scan.outdated_deps ?? 0) : null,
+      licenseWarnings: registryUsable ? (scan.license_warnings ?? 0) : null,
     },
     priorityFixes,
     dependencies,
     scanHistory,
+    graph: mapGraph(scan, projectName),
+    notes: buildNotes(scan),
   }
 }
