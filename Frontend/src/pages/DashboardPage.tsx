@@ -186,7 +186,7 @@ export function DashboardPage() {
           )}
         </div>
 
-        <div className="mt-6 grid grid-cols-1 gap-4 lg:grid-cols-[auto_1fr]">
+        <div className="mt-6 grid grid-cols-1 gap-4 xl:grid-cols-[auto_1fr]">
           <RiskScoreCard
             score={project.riskScore}
             category={project.riskCategory}
