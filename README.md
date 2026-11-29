@@ -48,7 +48,9 @@ Built by a 3-person team in phases — be upfront about this if asked, it shows 
 | Scan history, dependency table, severity badges | **Real data**, driven by the actual scan response. |
 | Login / Register / multiple Projects | **Mocked in the browser** (`localStorage`) — the backend doesn't have user accounts or a Projects table yet. This was a deliberate scope call so the frontend team could build ahead of the backend. |
 | Risk score (0–100) | Computed **client-side** from the real severity counts — the backend doesn't have a risk-scoring engine yet. |
-| License analysis, outdated-version detection, dependency graph | **Not built yet** — shown as "—" rather than faked. |
+| Latest version / outdated status | **Real.** Backend asks the npm registry for each package's latest version and classifies the gap (patch / minor / major). Installed version = the *lowest* version the declared range allows, since there is no lockfile. |
+| License check | **Real.** License read from the npm registry and compared with the allow-list in `backend/license_policy.json` (edit it to change your policy). Non-allowed → "review", missing → "unknown". |
+| Dependency graph | **Real.** Direct dependencies plus their declared sub-dependencies, drawn with Cytoscape. Click a node for details, drag to pan, Ctrl+scroll to zoom. Sub-dependencies are shown but **not** vulnerability-checked, only direct ones are. |
 | `package-lock.json` / `requirements.txt` support | Not built yet — backend currently only parses `package.json`. |
 
 If your teacher asks "is this real or a mockup" — the vulnerability scanning is 100% real and live; the project/user management layer is intentionally stubbed for this milestone.
