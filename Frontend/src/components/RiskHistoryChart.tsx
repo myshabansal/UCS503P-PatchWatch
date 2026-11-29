@@ -218,7 +218,9 @@ function TrendLine({ history }: { history: ScanHistoryPoint[] }) {
       </svg>
       {caption && <p className="text-center text-[11px] text-slate-500">{caption}</p>}
       {history.length === 1 && (
-        <p className="text-[11px] text-slate-400">One scan so far — click Rescan later to draw the trend line.</p>
+        <p className="text-[11px] text-slate-400">
+          One scan so far — apply a fix (Upgrade &amp; rescan under Priority fixes) to see the line move.
+        </p>
       )}
     </div>
   )

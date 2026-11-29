@@ -233,3 +233,44 @@ export function getPriorScanHistory(projectId: string): ProjectDashboardData['sc
   return readScannedDashboards()[projectId]?.scanHistory ?? []
 }
 
+// ---- Last uploaded dependency file per project, so "Rescan" can re-run without a re-upload.
+const LAST_FILES_KEY = 'patchwatch_last_files'
+
+export interface StoredDependencyFile {
+  name: string
+  content: string
+  savedAt: string
+}
+
+function readLastFiles(): Record<string, StoredDependencyFile> {
+  try {
+    const raw = localStorage.getItem(LAST_FILES_KEY)
+    return raw ? (JSON.parse(raw) as Record<string, StoredDependencyFile>) : {}
+  } catch {
+    return {}
+  }
+}
+
+export function saveLastUploadedFile(projectId: string, name: string, content: string): void {
+  const all = readLastFiles()
+  all[projectId] = { name, content, savedAt: new Date().toISOString() }
+  try {
+    localStorage.setItem(LAST_FILES_KEY, JSON.stringify(all))
+  } catch {
+    // best-effort: without it, Rescan falls back to asking for the file
+  }
+}
+
+export function getLastUploadedFile(projectId: string): StoredDependencyFile | null {
+  return readLastFiles()[projectId] ?? null
+}
+
+/** Starts the risk trend fresh: keeps only the latest scan as point #1. */
+export function resetScanHistory(projectId: string): ProjectDashboardData | null {
+  const dashboard = readScannedDashboards()[projectId]
+  if (!dashboard || dashboard.scanHistory.length === 0) return dashboard ?? null
+  const latest = dashboard.scanHistory[dashboard.scanHistory.length - 1]
+  const updated = { ...dashboard, scanHistory: [{ ...latest, scanNumber: 1 }] }
+  writeScannedDashboard(projectId, updated)
+  return updated
+}

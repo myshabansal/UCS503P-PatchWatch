@@ -1,30 +1,19 @@
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
 import { FileText } from 'lucide-react'
 import { AppLayout } from '../layouts/AppLayout'
 import { FileDropzone } from '../components/FileDropzone'
-import { fetchProjectDashboard, getPriorScanHistory, saveScannedDashboard } from '../services/mockData'
-import { uploadScan } from '../services/scanApi'
-import { mapScanToDashboard } from '../utils/mapScanToDashboard'
+import { runProjectScan } from '../services/runProjectScan'
 import { previewPackageJson, type ParsedDependency } from '../utils/parsePackageJson'
-import type { Project } from '../types/project'
 
 export function UploadDependenciesPage() {
   const { projectId } = useParams<{ projectId: string }>()
   const navigate = useNavigate()
 
-  const [project, setProject] = useState<Project | null>(null)
   const [file, setFile] = useState<File | null>(null)
   const [preview, setPreview] = useState<ParsedDependency[] | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [isScanning, setIsScanning] = useState(false)
-
-  useEffect(() => {
-    if (!projectId) return
-    fetchProjectDashboard(projectId)
-      .then((dashboard) => setProject(dashboard.project))
-      .catch(() => setProject(null))
-  }, [projectId])
 
   async function handleFileSelected(selected: File) {
     setFile(selected)
@@ -44,21 +33,9 @@ export function UploadDependenciesPage() {
     setError(null)
     try {
       // Real call — uploads to the FastAPI backend, which parses the file,
-      // queries OSV.dev for each dependency, and persists the scan.
-      const scan = await uploadScan(file)
-      const priorHistory = getPriorScanHistory(projectId)
-      // Don't rely on the page-load fetch having finished: look the project up again so
-      // the dashboard (and graph centre node) always carry the real project name.
-      const current =
-        project ?? (await fetchProjectDashboard(projectId).then((d) => d.project).catch(() => null))
-      const dashboard = mapScanToDashboard(
-        projectId,
-        current?.name ?? file.name,
-        current?.description,
-        scan,
-        priorHistory,
-      )
-      await saveScannedDashboard(projectId, dashboard)
+      // queries OSV.dev for each dependency, and persists the scan. The file is
+      // remembered so the dashboard's Rescan button can reuse it.
+      await runProjectScan(projectId, file)
       navigate(`/dashboard/${projectId}`)
     } catch (err) {
       setError(
