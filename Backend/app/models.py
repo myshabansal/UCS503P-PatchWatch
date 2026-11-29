@@ -1,6 +1,6 @@
 from datetime import datetime, timezone
 
-from sqlalchemy import DateTime, ForeignKey, Integer, String, Text
+from sqlalchemy import Boolean, DateTime, ForeignKey, Integer, String, Text
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.database import Base
@@ -27,6 +27,14 @@ class Scan(Base):
     findings: Mapped[list["Finding"]] = relationship(
         back_populates="scan", cascade="all, delete-orphan"
     )
+    # New tables (not new columns on `scans`), so databases created by an earlier
+    # version keep working - create_all() simply adds the missing tables.
+    dependencies: Mapped[list["ScanDependency"]] = relationship(
+        back_populates="scan", cascade="all, delete-orphan"
+    )
+    graph: Mapped["ScanGraph | None"] = relationship(
+        back_populates="scan", cascade="all, delete-orphan", uselist=False
+    )
 
 
 class Finding(Base):
@@ -43,3 +51,35 @@ class Finding(Base):
     aliases: Mapped[str] = mapped_column(String(255), default="")
 
     scan: Mapped[Scan] = relationship(back_populates="findings")
+
+
+class ScanDependency(Base):
+    """Every direct dependency in a scan (vulnerable or not) with its health data."""
+
+    __tablename__ = "scan_dependencies"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    scan_id: Mapped[int] = mapped_column(ForeignKey("scans.id"), index=True)
+    name: Mapped[str] = mapped_column(String(255))
+    spec: Mapped[str] = mapped_column(String(255), default="")  # as declared, e.g. "^4.16.0"
+    version: Mapped[str | None] = mapped_column(String(64), nullable=True)  # resolved/minimum
+    dev: Mapped[bool] = mapped_column(Boolean, default=False)
+    latest_version: Mapped[str | None] = mapped_column(String(64), nullable=True)
+    update_type: Mapped[str] = mapped_column(String(16), default="unknown")
+    license: Mapped[str | None] = mapped_column(String(255), nullable=True)
+    license_status: Mapped[str] = mapped_column(String(16), default="unknown")
+    registry_error: Mapped[str | None] = mapped_column(String(255), nullable=True)
+
+    scan: Mapped[Scan] = relationship(back_populates="dependencies")
+
+
+class ScanGraph(Base):
+    """The dependency graph of a scan, stored as JSON ({nodes, edges, truncated_transitive})."""
+
+    __tablename__ = "scan_graphs"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    scan_id: Mapped[int] = mapped_column(ForeignKey("scans.id"), unique=True)
+    data: Mapped[str] = mapped_column(Text, default="{}")
+
+    scan: Mapped[Scan] = relationship(back_populates="graph")
