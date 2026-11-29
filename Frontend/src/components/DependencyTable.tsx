@@ -52,7 +52,7 @@ export function DependencyTable({ dependencies }: { dependencies: Dependency[] }
               <th className="px-4 py-3">Vulnerabilities</th>
               <th className="px-4 py-3">License</th>
               <th className="px-4 py-3">Status</th>
-              <th className="px-4 py-3">Risk</th>
+              <th className="px-4 py-3" title="Highest CVSS base score among the package's known vulnerabilities">CVSS</th>
             </tr>
           </thead>
           <tbody className="divide-y divide-slate-100">
@@ -96,7 +96,9 @@ export function DependencyTable({ dependencies }: { dependencies: Dependency[] }
                 <td className="px-4 py-3">
                   <StatusBadge status={dep.status} />
                 </td>
-                <td className="px-4 py-3 font-mono text-slate-600">{dep.riskScore}</td>
+                <td className="px-4 py-3 font-mono text-slate-600">
+                  {dep.riskScore > 0 ? dep.riskScore.toFixed(1) : '—'}
+                </td>
               </tr>
             ))}
           </tbody>

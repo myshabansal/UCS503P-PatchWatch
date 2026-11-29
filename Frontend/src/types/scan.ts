@@ -14,6 +14,11 @@ export interface ScanFinding {
   severity: BackendSeverity
   fixed_versions: string[]
   aliases: string[]
+  /** CVSS base score 0.0-10.0 (null when the advisory has no CVSS vector, or for older scans). */
+  cvss_score?: number | null
+  cvss_vector?: string | null
+  /** e.g. "3.1" or "4.0" */
+  cvss_version?: string | null
 }
 
 export interface ScanError {
@@ -69,6 +74,8 @@ export interface ScanSummary {
   skipped_deps: number
   vulnerable_deps: number
   severity_counts: SeverityCounts
+  /** Highest CVSS base score in the scan (null if no finding had a CVSS vector). */
+  max_cvss?: number | null
   // Present on scans made after dependency-health data was added to the backend.
   enriched?: boolean
   outdated_deps?: number

@@ -29,7 +29,7 @@ export function RiskCategoryBadge({ category }: { category: RiskCategory }) {
     <span
       className={`inline-flex items-center rounded-md px-2.5 py-1 text-sm font-semibold ${riskCategoryStyles[category]}`}
     >
-      {category}
+      {category === 'Moderate' ? 'Medium' : category}
     </span>
   )
 }

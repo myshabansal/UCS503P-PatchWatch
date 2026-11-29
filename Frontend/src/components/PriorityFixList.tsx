@@ -19,6 +19,11 @@ export function PriorityFixList({ fixes }: { fixes: PriorityFix[] }) {
                 {fix.dependencyName}
               </span>
               <SeverityBadge severity={fix.severity} />
+              {typeof fix.cvssScore === 'number' && (
+                <span className="rounded bg-slate-100 px-1.5 py-0.5 font-mono text-[11px] font-medium text-slate-600">
+                  CVSS {fix.cvssScore.toFixed(1)}
+                </span>
+              )}
             </div>
             <p className="mt-0.5 text-sm text-slate-500">{fix.reason}</p>
           </div>

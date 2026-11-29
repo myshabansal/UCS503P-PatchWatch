@@ -32,12 +32,25 @@ export interface PriorityFix {
   dependencyName: string
   reason: string
   severity: Severity
+  /** CVSS base score of this finding, if the advisory has one. */
+  cvssScore?: number | null
 }
 
 export interface ScanHistoryPoint {
   scanNumber: number
   date: string
+  /** Highest CVSS base score (0.0-10.0) in that scan. */
   riskScore: number
+}
+
+/** How many findings fall in each CVSS qualitative rating band. */
+export interface CvssDistribution {
+  critical: number
+  high: number
+  medium: number
+  low: number
+  /** Findings whose advisory has no CVSS vector. */
+  unscored: number
 }
 
 export interface GraphNode {
@@ -79,6 +92,8 @@ export interface ProjectDashboardData {
   priorityFixes: PriorityFix[]
   dependencies: Dependency[]
   scanHistory: ScanHistoryPoint[]
+  /** Absent on scans saved before CVSS scores existed. */
+  cvssDistribution?: CvssDistribution
   /** Absent on scans saved before the graph existed. */
   graph?: GraphData | null
   /** Plain-language caveats about this scan (failed lookups etc.), shown on the dashboard. */

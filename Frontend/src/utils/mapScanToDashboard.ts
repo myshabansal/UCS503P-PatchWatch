@@ -1,4 +1,5 @@
 import type {
+  CvssDistribution,
   Dependency,
   GraphData,
   PriorityFix,
@@ -44,37 +45,45 @@ function toFrontendSeverity(severity: string | null | undefined): Severity | nul
   }
 }
 
-// Local heuristic only — the backend has no risk-scoring engine yet. Categories
-// follow the project brief (0-24 Low, 25-49 Moderate, 50-74 High, 75-100 Critical).
-const SEVERITY_POINTS: Record<BackendSeverity, number> = {
-  CRITICAL: 90,
-  HIGH: 70,
-  MEDIUM: 45,
-  LOW: 20,
-  UNKNOWN: 10,
+// Scores are official CVSS base scores (0.0-10.0) computed by the backend from each
+// advisory's CVSS v3.1 / v4.0 vector. Categories use the CVSS qualitative rating
+// scale: 0.1-3.9 Low, 4.0-6.9 Medium, 7.0-8.9 High, 9.0-10.0 Critical.
+function riskCategoryFor(score: number): ProjectDashboardData['project']['riskCategory'] {
+  if (score >= 9) return 'Critical'
+  if (score >= 7) return 'High'
+  if (score >= 4) return 'Moderate'
+  return 'Low'
 }
 
-function riskCategoryFor(score: number): ProjectDashboardData['project']['riskCategory'] {
-  if (score >= 75) return 'Critical'
-  if (score >= 50) return 'High'
-  if (score >= 25) return 'Moderate'
-  return 'Low'
+const CATEGORY_FROM_SEVERITY: Record<BackendSeverity, ProjectDashboardData['project']['riskCategory']> = {
+  CRITICAL: 'Critical',
+  HIGH: 'High',
+  MEDIUM: 'Moderate',
+  LOW: 'Low',
+  UNKNOWN: 'Low',
+}
+
+function cvssOf(f: ScanFinding): number | null {
+  return typeof f.cvss_score === 'number' ? f.cvss_score : null
 }
 
 interface FindingSummary {
   count: number
   highest: BackendSeverity
+  maxCvss: number | null
 }
 
 function summariseFindings(findings: ScanFinding[]): Map<string, FindingSummary> {
   const byPackage = new Map<string, FindingSummary>()
   for (const f of findings) {
     const current = byPackage.get(f.package)
+    const cvss = cvssOf(f)
     if (!current) {
-      byPackage.set(f.package, { count: 1, highest: f.severity })
+      byPackage.set(f.package, { count: 1, highest: f.severity, maxCvss: cvss })
     } else {
       current.count += 1
       if (SEVERITY_RANK[f.severity] > SEVERITY_RANK[current.highest]) current.highest = f.severity
+      if (cvss !== null && (current.maxCvss === null || cvss > current.maxCvss)) current.maxCvss = cvss
     }
   }
   return byPackage
@@ -104,7 +113,7 @@ export function mapScanToDependencies(scan: ScanDetail): Dependency[] {
         highestSeverity: f ? toFrontendSeverity(f.highest) : null,
         license: d.license ?? 'Unknown',
         licenseStatus: d.license_status,
-        riskScore: f ? SEVERITY_POINTS[f.highest] : 0,
+        riskScore: f?.maxCvss ?? 0,
         dev: d.dev,
       })
     }
@@ -132,7 +141,7 @@ export function mapScanToDependencies(scan: ScanDetail): Dependency[] {
       highestSeverity: toFrontendSeverity(f.highest),
       license: 'Unknown',
       licenseStatus: 'unknown',
-      riskScore: SEVERITY_POINTS[f.highest],
+      riskScore: f.maxCvss ?? 0,
     })
   }
   return [...byKey.values()].sort((a, b) => b.riskScore - a.riskScore)
@@ -140,7 +149,11 @@ export function mapScanToDependencies(scan: ScanDetail): Dependency[] {
 
 export function mapScanToPriorityFixes(scan: ScanDetail): PriorityFix[] {
   return [...scan.findings]
-    .sort((a, b) => SEVERITY_RANK[b.severity] - SEVERITY_RANK[a.severity])
+    .sort(
+      (a, b) =>
+        (cvssOf(b) ?? -1) - (cvssOf(a) ?? -1) ||
+        SEVERITY_RANK[b.severity] - SEVERITY_RANK[a.severity],
+    )
     .slice(0, 3)
     .map((finding) => ({
       id: `${finding.package}-${finding.id}`,
@@ -150,6 +163,7 @@ export function mapScanToPriorityFixes(scan: ScanDetail): PriorityFix[] {
           ? `${finding.summary} — fixed in ${finding.fixed_versions[0]}`
           : finding.summary,
       severity: toFrontendSeverity(finding.severity) ?? 'low',
+      cvssScore: cvssOf(finding),
     }))
 }
 
@@ -160,9 +174,31 @@ export function computeOverallRisk(scan: ScanDetail): {
   if (scan.findings.length === 0) {
     return { score: 0, category: 'Low' }
   }
-  const points = scan.findings.map((f) => SEVERITY_POINTS[f.severity])
-  const score = Math.round(points.reduce((sum, p) => sum + p, 0) / points.length)
-  return { score, category: riskCategoryFor(score) }
+  // Project score = highest CVSS base score among its known vulnerabilities.
+  const scores = scan.findings.map(cvssOf).filter((s): s is number => s !== null)
+  if (scores.length > 0) {
+    const score = Math.max(...scores)
+    return { score, category: riskCategoryFor(score) }
+  }
+  // No advisory had a CVSS vector: no number to show, fall back to the advisory label.
+  const worst = scan.findings.reduce<BackendSeverity>(
+    (w, f) => (SEVERITY_RANK[f.severity] > SEVERITY_RANK[w] ? f.severity : w),
+    'UNKNOWN',
+  )
+  return { score: 0, category: CATEGORY_FROM_SEVERITY[worst] }
+}
+
+export function computeCvssDistribution(scan: ScanDetail): CvssDistribution {
+  const dist: CvssDistribution = { critical: 0, high: 0, medium: 0, low: 0, unscored: 0 }
+  for (const f of scan.findings) {
+    const s = cvssOf(f)
+    if (s === null || s === 0) dist.unscored += 1
+    else if (s >= 9) dist.critical += 1
+    else if (s >= 7) dist.high += 1
+    else if (s >= 4) dist.medium += 1
+    else dist.low += 1
+  }
+  return dist
 }
 
 function mapGraph(scan: ScanDetail, projectName: string): GraphData | null {
@@ -183,6 +219,11 @@ function mapGraph(scan: ScanDetail, projectName: string): GraphData | null {
     edges: g.edges,
     truncatedTransitive: g.truncated_transitive,
   }
+}
+
+/** Backend timestamps are UTC without a zone suffix; mark them as UTC. */
+function toUtcIso(ts: string): string {
+  return /[zZ]|[+-]\d\d:?\d\d$/.test(ts) ? ts : `${ts}Z`
 }
 
 function plural(n: number, word: string): string {
@@ -225,10 +266,15 @@ export function mapScanToDashboard(
   const dependencies = mapScanToDependencies(scan)
   const priorityFixes = mapScanToPriorityFixes(scan)
 
-  const nextScanNumber = priorScanHistory.length + 1
+  // Only keep points that have a CVSS score (0-10) and an exact scan timestamp; older
+  // test points (0-100 scale, or date-only) can't be placed on the timeline accurately.
+  const cvssHistory = priorScanHistory
+    .filter((p) => p.riskScore <= 10 && p.date.length > 10)
+    .map((p, i) => ({ ...p, scanNumber: i + 1 }))
+  const nextScanNumber = cvssHistory.length + 1
   const scanHistory = [
-    ...priorScanHistory,
-    { scanNumber: nextScanNumber, date: scan.created_at.slice(0, 10), riskScore: score },
+    ...cvssHistory,
+    { scanNumber: nextScanNumber, date: toUtcIso(scan.created_at), riskScore: score },
   ]
 
   // If the registry was unreachable for every package, "0 outdated" would be a false
@@ -256,6 +302,7 @@ export function mapScanToDashboard(
     priorityFixes,
     dependencies,
     scanHistory,
+    cvssDistribution: computeCvssDistribution(scan),
     graph: mapGraph(scan, projectName),
     notes: buildNotes(scan),
   }

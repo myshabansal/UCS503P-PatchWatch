@@ -3,12 +3,15 @@ export function StatCard({
   value,
   tone = 'default',
   unavailableHint,
+  hint,
 }: {
   label: string
   value: number | null | undefined
   tone?: 'default' | 'critical' | 'high'
   /** Shown instead of a dash title when `value` is null/undefined, e.g. "not available yet". */
   unavailableHint?: string
+  /** Small explanation under the value, e.g. what a 0 means. */
+  hint?: string
 }) {
   const valueTone =
     tone === 'critical'
@@ -28,6 +31,7 @@ export function StatCard({
       >
         {isUnavailable ? '—' : value}
       </p>
+      {hint && !isUnavailable && <p className="mt-1 text-[11px] leading-tight text-slate-400">{hint}</p>}
     </div>
   )
 }

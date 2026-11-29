@@ -21,7 +21,7 @@ const mockProjects: Project[] = [
     id: 'proj-1',
     name: 'checkout-service',
     description: 'Payments and checkout API',
-    riskScore: 72,
+    riskScore: 7.5,
     riskCategory: 'High',
     lastScanAt: '2026-09-05T14:20:00Z',
   },
@@ -29,7 +29,7 @@ const mockProjects: Project[] = [
     id: 'proj-2',
     name: 'internal-admin-dashboard',
     description: 'Internal ops tooling',
-    riskScore: 31,
+    riskScore: 5.3,
     riskCategory: 'Moderate',
     lastScanAt: '2026-09-06T09:00:00Z',
   },
@@ -37,7 +37,7 @@ const mockProjects: Project[] = [
     id: 'proj-3',
     name: 'marketing-site',
     description: undefined,
-    riskScore: 12,
+    riskScore: 3.1,
     riskCategory: 'Low',
     lastScanAt: '2026-09-01T11:45:00Z',
   },
@@ -86,7 +86,7 @@ const mockDashboards: Record<string, ProjectDashboardData> = {
         highestSeverity: 'critical',
         license: 'MIT',
         licenseStatus: 'allowed',
-        riskScore: 88,
+        riskScore: 9.8,
       },
       {
         id: 'dep-2',
@@ -99,7 +99,7 @@ const mockDashboards: Record<string, ProjectDashboardData> = {
         highestSeverity: 'high',
         license: 'MIT',
         licenseStatus: 'allowed',
-        riskScore: 74,
+        riskScore: 7.5,
       },
       {
         id: 'dep-3',
@@ -112,7 +112,7 @@ const mockDashboards: Record<string, ProjectDashboardData> = {
         highestSeverity: null,
         license: 'MIT',
         licenseStatus: 'allowed',
-        riskScore: 12,
+        riskScore: 3.1,
       },
       {
         id: 'dep-4',
@@ -125,7 +125,7 @@ const mockDashboards: Record<string, ProjectDashboardData> = {
         highestSeverity: 'moderate',
         license: 'MIT',
         licenseStatus: 'allowed',
-        riskScore: 52,
+        riskScore: 5.3,
       },
       {
         id: 'dep-5',
@@ -138,13 +138,13 @@ const mockDashboards: Record<string, ProjectDashboardData> = {
         highestSeverity: null,
         license: 'Unknown',
         licenseStatus: 'unknown',
-        riskScore: 18,
+        riskScore: 3.7,
       },
     ],
     scanHistory: [
-      { scanNumber: 1, date: '2026-08-01', riskScore: 32 },
-      { scanNumber: 2, date: '2026-08-15', riskScore: 51 },
-      { scanNumber: 3, date: '2026-09-05', riskScore: 72 },
+      { scanNumber: 1, date: '2026-08-01', riskScore: 5.3 },
+      { scanNumber: 2, date: '2026-08-15', riskScore: 6.5 },
+      { scanNumber: 3, date: '2026-09-05', riskScore: 7.5 },
     ],
   },
 }
@@ -232,3 +232,4 @@ export async function saveScannedDashboard(
 export function getPriorScanHistory(projectId: string): ProjectDashboardData['scanHistory'] {
   return readScannedDashboards()[projectId]?.scanHistory ?? []
 }
+

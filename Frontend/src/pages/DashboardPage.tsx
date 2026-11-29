@@ -71,7 +71,7 @@ export function DashboardPage() {
     )
   }
 
-  const { project, summary, priorityFixes, dependencies, scanHistory, graph } = data
+  const { project, summary, priorityFixes, dependencies, scanHistory, cvssDistribution, graph } = data
   // Scans saved before dependency-health data existed have no outdated/license numbers.
   const isLegacyScan = summary.outdatedCount === null && !graph && (data.notes ?? []).length === 0
   const notes = data.notes ?? []
@@ -118,15 +118,38 @@ export function DashboardPage() {
         </div>
 
         <div className="mt-6 grid grid-cols-1 gap-4 lg:grid-cols-[auto_1fr]">
-          <RiskScoreCard score={project.riskScore} category={project.riskCategory} />
+          <RiskScoreCard
+            score={project.riskScore}
+            category={project.riskCategory}
+            hasFindings={summary.vulnerableDependencies > 0}
+          />
 
           <div className="grid grid-cols-2 gap-4 sm:grid-cols-3">
             <StatCard label="Dependencies" value={summary.totalDependencies} />
             <StatCard label="Vulnerable" value={summary.vulnerableDependencies} tone="high" />
-            <StatCard label="Critical" value={summary.criticalCount} tone="critical" />
-            <StatCard label="High" value={summary.highCount} tone="high" />
+            <StatCard
+              label="Critical"
+              value={summary.criticalCount}
+              tone="critical"
+              hint={summary.criticalCount === 0 ? 'None ≥ 9.0' : 'CVSS ≥ 9.0'}
+            />
+            <StatCard
+              label="High"
+              value={summary.highCount}
+              tone="high"
+              hint={summary.highCount === 0 ? 'None 7.0–8.9' : 'CVSS 7.0–8.9'}
+            />
             <StatCard label="Outdated" value={summary.outdatedCount} unavailableHint="Not available for this scan" />
-            <StatCard label="License warnings" value={summary.licenseWarnings} unavailableHint="Not available for this scan" />
+            <StatCard
+              label="License warnings"
+              value={summary.licenseWarnings}
+              unavailableHint="Not available for this scan"
+              hint={
+                summary.licenseWarnings === 0
+                  ? 'All allowed'
+                  : 'Needs review'
+              }
+            />
           </div>
         </div>
 
@@ -139,9 +162,13 @@ export function DashboardPage() {
           </div>
 
           <div className="rounded-xl border border-slate-200 bg-white p-5">
-            <h2 className="text-sm font-semibold text-slate-900">Risk over time</h2>
+            <h2 className="text-sm font-semibold text-slate-900">CVSS risk</h2>
             <div className="mt-4">
-              <RiskHistoryChart history={scanHistory} />
+              <RiskHistoryChart
+                history={scanHistory}
+                distribution={cvssDistribution}
+                dependencies={dependencies}
+              />
             </div>
           </div>
         </div>
