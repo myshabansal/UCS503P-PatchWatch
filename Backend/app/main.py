@@ -6,7 +6,7 @@ from pathlib import Path
 
 from fastapi import Depends, FastAPI, File, HTTPException, UploadFile
 from fastapi.middleware.cors import CORSMiddleware
-from sqlalchemy import select
+from sqlalchemy import inspect, select, text
 from sqlalchemy.orm import Session
 
 from app.database import Base, engine, get_db
@@ -26,7 +26,19 @@ MAX_UPLOAD_BYTES = 1_000_000
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     Base.metadata.create_all(bind=engine)  # creates tables on first run
+    _add_missing_columns()
     yield
+
+
+def _add_missing_columns():
+    """create_all() doesn't add columns to existing tables, so add the CVSS ones
+    to databases created by an earlier version (old findings keep NULL)."""
+    existing = {c["name"] for c in inspect(engine).get_columns("findings")}
+    with engine.begin() as conn:
+        if "cvss_score" not in existing:
+            conn.execute(text("ALTER TABLE findings ADD COLUMN cvss_score FLOAT"))
+        if "cvss_vector" not in existing:
+            conn.execute(text("ALTER TABLE findings ADD COLUMN cvss_vector VARCHAR(255)"))
 
 
 app = FastAPI(
@@ -60,6 +72,10 @@ def serialize_scan(scan: Scan, include_findings: bool = True) -> dict:
             "medium": scan.medium,
             "low": scan.low,
         },
+        # Highest CVSS base score among the findings (None if none had a CVSS vector).
+        "max_cvss": max(
+            (f.cvss_score for f in scan.findings if f.cvss_score is not None), default=None
+        ),
     }
     deps = scan.dependencies
     # `enriched` is False for scans saved before dependency health data existed.
@@ -95,6 +111,9 @@ def serialize_scan(scan: Scan, include_findings: bool = True) -> dict:
                 "severity": f.severity,
                 "fixed_versions": [v for v in f.fixed_versions.split(",") if v],
                 "aliases": [a for a in f.aliases.split(",") if a],
+                "cvss_score": f.cvss_score,
+                "cvss_vector": f.cvss_vector,
+                "cvss_version": _cvss_version(f.cvss_vector),
             }
             for f in scan.findings
         ]
@@ -108,6 +127,13 @@ async def _safe_enrich(dependencies: list[dict]) -> dict:
     except Exception:  # noqa: BLE001 - deliberately broad, see docstring
         logger.exception("npm registry enrichment failed; continuing without it")
         return {}
+
+
+def _cvss_version(vector: str | None) -> str | None:
+    """'CVSS:3.1/AV:N/...' -> '3.1'."""
+    if not vector or not vector.startswith("CVSS:"):
+        return None
+    return vector.split("/", 1)[0].split(":", 1)[1]
 
 
 def _highest_severity(vulns: list[dict]) -> str | None:
@@ -178,6 +204,8 @@ async def scan_upload(file: UploadFile = File(...), db: Session = Depends(get_db
                     severity=v["severity"],
                     fixed_versions=",".join(v["fixed_versions"]),
                     aliases=",".join(v["aliases"]),
+                    cvss_score=v.get("cvss_score"),
+                    cvss_vector=v.get("cvss_vector"),
                 )
             )
 

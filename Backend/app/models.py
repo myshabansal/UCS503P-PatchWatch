@@ -1,6 +1,6 @@
 from datetime import datetime, timezone
 
-from sqlalchemy import Boolean, DateTime, ForeignKey, Integer, String, Text
+from sqlalchemy import Boolean, DateTime, Float, ForeignKey, Integer, String, Text
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.database import Base
@@ -49,6 +49,9 @@ class Finding(Base):
     severity: Mapped[str] = mapped_column(String(16), default="UNKNOWN")
     fixed_versions: Mapped[str] = mapped_column(String(255), default="")
     aliases: Mapped[str] = mapped_column(String(255), default="")
+    # CVSS base score (0.0-10.0) and vector; None when the advisory has no CVSS vector.
+    cvss_score: Mapped[float | None] = mapped_column(Float, nullable=True)
+    cvss_vector: Mapped[str | None] = mapped_column(String(255), nullable=True)
 
     scan: Mapped[Scan] = relationship(back_populates="findings")
 
