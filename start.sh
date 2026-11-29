@@ -2,13 +2,16 @@
 set -e
 
 DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+# The repo uses Backend/ and Frontend/; older copies use lowercase. Linux is case-sensitive.
+BACKEND_DIR="$DIR/Backend";  [ -d "$BACKEND_DIR" ]  || BACKEND_DIR="$DIR/backend"
+FRONTEND_DIR="$DIR/Frontend"; [ -d "$FRONTEND_DIR" ] || FRONTEND_DIR="$DIR/frontend"
 
 echo "============================================"
 echo "  PatchWatch - starting backend + frontend"
 echo "============================================"
 echo
 
-cd "$DIR/backend"
+cd "$BACKEND_DIR"
 if [ ! -d .venv ]; then
     echo "[1/4] Creating Python virtual environment..."
     python3 -m venv .venv
@@ -27,7 +30,7 @@ BACKEND_PID=$!
 disown
 echo "$BACKEND_PID" > /tmp/patchwatch-backend.pid
 
-cd "$DIR/frontend"
+cd "$FRONTEND_DIR"
 if [ ! -d node_modules ]; then
     echo "[4/4] Installing frontend dependencies (first run only, takes a minute)..."
     npm install
