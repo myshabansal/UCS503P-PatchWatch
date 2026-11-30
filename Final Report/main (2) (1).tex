@@ -1,0 +1,1054 @@
+% =====================================================================
+%  PatchWatch - Final (End-Semester) Report, UCS503 Software Engineering
+%  Compile with pdfLaTeX (Overleaf default). Upload screenshots with the
+%  file names used in \screenshot{...}; a red box is shown until they exist.
+% =====================================================================
+\documentclass[11pt,letterpaper,twoside,openany]{report}
+
+% ---------- Packages ----------
+\usepackage[margin=1in]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{lmodern}
+\usepackage{microtype}
+\usepackage{amsmath,amssymb}
+\usepackage{graphicx}
+\usepackage{xcolor}
+\usepackage{booktabs}
+\usepackage{tabularx}
+\usepackage{array}
+\usepackage{longtable}
+\usepackage{multirow}
+\usepackage{enumitem}
+\usepackage{fancyhdr}
+\usepackage{titlesec}
+\usepackage{listings}
+\usepackage{caption}
+\usepackage{subcaption}
+\usepackage{float}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,positioning,shapes.geometric,shapes.multipart,fit,calc,backgrounds}
+\usepackage{pgfplots}
+\pgfplotsset{compat=1.17}
+\usepackage[colorlinks=true,linkcolor=black,citecolor=black,urlcolor=blue]{hyperref}
+
+\hypersetup{
+  pdftitle={PatchWatch: Final Software Engineering Project Report},
+  pdfauthor={Diya Gupta, Durva Garg, Mysha Bansal}
+}
+
+\setlength{\headheight}{15pt}
+\raggedbottom
+\setlength{\parskip}{4pt}
+\renewcommand{\arraystretch}{1.25}
+\setlist[itemize]{label=$\blacktriangleright$, leftmargin=*, itemsep=2pt}
+\setlist[enumerate]{leftmargin=*, itemsep=2pt}
+\captionsetup{font=small, labelfont=bf}
+
+% ---------- Chapter heading (right-aligned, as in the course template) ----------
+\titleformat{\chapter}[display]
+  {\normalfont\bfseries\filleft}
+  {\LARGE\chaptertitlename\ \thechapter}
+  {2ex}
+  {\Huge}
+  [\vspace{1ex}]
+\titlespacing*{\chapter}{0pt}{0pt}{30pt}
+
+% ---------- Header / footer ----------
+\pagestyle{fancy}
+\fancyhf{}
+\fancyhead[LE]{\thepage\quad UCS503 - Software Engineering}
+\fancyhead[RO]{PatchWatch\quad\thepage}
+\renewcommand{\headrulewidth}{0pt}
+\fancypagestyle{plain}{\fancyhf{}\fancyhead[RO,LE]{}\renewcommand{\headrulewidth}{0pt}}
+
+% ---------- Screenshot helper: shows a box until the image file is uploaded ----------
+% Usage: \screenshot{file.png}{Caption}{width as fraction of \textwidth}
+\newcommand{\screenshot}[3]{%
+  \begin{figure}[H]
+    \centering
+    \IfFileExists{#1}{%
+      \includegraphics[width=#3\textwidth]{#1}%
+    }{%
+      \fbox{\parbox[c][5cm][c]{0.8\textwidth}{\centering\textcolor{red}{Screenshot missing:\\\texttt{\detokenize{#1}}}}}%
+    }
+    \caption{#2}
+  \end{figure}%
+}
+
+% ---------- Code listings ----------
+\lstset{
+  basicstyle=\ttfamily\footnotesize,
+  frame=single,
+  breaklines=true,
+  columns=fullflexible,
+  keepspaces=true,
+  backgroundcolor=\color{gray!8},
+  numbers=none,
+  captionpos=b,
+  showstringspaces=false
+}
+
+% ---------- TikZ styles ----------
+\tikzset{
+  box/.style={draw, rounded corners=3pt, align=center, minimum height=9mm, minimum width=26mm, fill=blue!6, font=\small},
+  ext/.style={draw, rounded corners=3pt, align=center, minimum height=9mm, minimum width=26mm, fill=orange!12, font=\small},
+  store/.style={draw, cylinder, shape border rotate=90, aspect=0.25, align=center, minimum height=12mm, minimum width=24mm, fill=green!10, font=\small},
+  proc/.style={draw, circle, align=center, minimum size=19mm, fill=blue!6, font=\scriptsize, inner sep=1pt},
+  dstore/.style={draw, align=left, minimum height=6mm, font=\scriptsize, fill=green!8, inner sep=3pt},
+  act/.style={draw, rounded corners=6pt, align=center, minimum height=7mm, text width=5.6cm, fill=blue!6, font=\small},
+  dec/.style={draw, diamond, aspect=2.4, align=center, inner sep=1pt, fill=yellow!15, font=\scriptsize},
+  arr/.style={-{Stealth[length=2.5mm]}, thick},
+  darr/.style={-{Stealth[length=2.5mm]}, thick, dashed},
+  uc/.style={draw, ellipse, align=center, font=\footnotesize, minimum height=8mm, text width=3.2cm, inner sep=1pt, fill=white},
+  cls/.style={draw, rectangle split, rectangle split parts=2, align=left, font=\scriptsize, fill=blue!5, inner sep=3pt},
+  state/.style={draw, rounded corners=8pt, align=center, minimum height=8mm, minimum width=20mm, fill=blue!6, font=\small},
+  lane/.style={draw, align=center, font=\small\bfseries, minimum width=26mm, minimum height=7mm, fill=gray!12}
+}
+
+% Stick figure for use case diagrams
+\newcommand{\actor}[3]{% x, y, label
+  \draw (#1,#2) circle (0.22);
+  \draw (#1,#2-0.22) -- (#1,#2-0.95) (#1-0.42,#2-0.5) -- (#1+0.42,#2-0.5)
+        (#1,#2-0.95) -- (#1-0.35,#2-1.5) (#1,#2-0.95) -- (#1+0.35,#2-1.5);
+  \node[font=\small, align=center] at (#1,#2-1.85) {#3};
+}
+
+\begin{document}
+
+% =====================================================================
+% TITLE PAGE
+% =====================================================================
+\begin{titlepage}
+  \centering
+  \vspace*{0.5cm}
+  {\Large UCS503 - Software Engineering\par}
+  \vspace{2.5cm}
+  {\Huge\bfseries PatchWatch\par}
+  \vspace{0.5cm}
+  {\Large Software Dependency Security and Risk Dashboard\par}
+  \vspace{2.5cm}
+
+  {\large Submitted by:\par}
+  \vspace{0.3cm}
+  {\large
+  \begin{tabular}{ll}
+    1024030004 & Diya Gupta \\
+    1024030007 & Durva Garg \\
+    1024030010 & Mysha Bansal \\
+  \end{tabular}\par}
+  \vspace{0.4cm}
+  {\large Group: 3C11 \quad B.E.\ 3rd Year, COE\par}
+
+  \vspace{2cm}
+  {\large Submitted to:\par}
+  \vspace{0.3cm}
+  {\large Ms.\ Paramveer Kaur\par}
+
+  \vfill
+  {\large End-Semester Evaluation\par}
+  \vspace{0.3cm}
+  Computer Science and Engineering Department\par
+  Thapar Institute of Engineering and Technology, Patiala\par
+\end{titlepage}
+
+% =====================================================================
+% ABSTRACT
+% =====================================================================
+\pagenumbering{arabic}
+\setcounter{page}{2}
+\chapter*{Abstract}
+\addcontentsline{toc}{chapter}{Abstract}
+
+Almost every modern web application is assembled from open-source packages. A typical JavaScript project declares a few dozen npm dependencies, each of which pulls in more, and a vulnerability published in any one of them silently becomes a vulnerability in the project. The data to detect this is public, but developers and student teams rarely check it, and raw scanner output does not tell them what to fix first.
+
+PatchWatch is a web application that turns a project's \texttt{package.json} into a prioritised security and health report. The backend parses the declared dependencies, resolves a concrete version for each, and queries the OSV.dev vulnerability database for every package concurrently. Each finding is scored with its official CVSS v3.1 or v4.0 base score, computed from the vector published in the advisory, and the project is rated by its most severe vulnerability on the standard CVSS scale. In parallel, the npm registry is queried for each package's latest version, update gap and license, which is checked against a configurable allow-list, and the declared sub-dependencies are assembled into a dependency graph. A React dashboard shows the CVSS score, priority fixes, CVSS breakdown charts, a timestamped risk trend, a dependency table and an interactive graph. A one-click \emph{Upgrade \& rescan} action applies a fix to the project's dependency file and scans it again, so the effect of each fix is visible immediately.
+
+The system uses FastAPI, SQLAlchemy and SQLite on the backend and React, TypeScript, Vite, Tailwind CSS and Cytoscape.js on the frontend. It was built iteratively in five increments between August and November 2026. All 36 automated backend tests pass with 87\% statement coverage. On real GitHub projects, a scan of 16--39 dependencies completes in about 1--4 seconds, every finding carried a CVSS score, and upgrading the eleven vulnerable packages of a public Express boilerplate reduced its highest CVSS score from 10.0 to no known vulnerabilities.
+
+\vspace{0.5em}
+\textbf{Keywords:} software composition analysis, dependency vulnerabilities, OSV.dev, CVSS, npm, license compliance, FastAPI, React, iterative development.
+
+\tableofcontents
+
+% =====================================================================
+% CHAPTER 1
+% =====================================================================
+\chapter{Introduction}
+
+\section{Background and Context}
+Software is no longer written from scratch; it is assembled. A new React or Express project starts with \texttt{npm install}, and within seconds it depends on hundreds of packages written by strangers. This reuse is what makes modern development fast, but it also means that most of the code a project runs was never read by the people who ship it. OWASP lists \emph{Vulnerable and Outdated Components} among the ten most critical web application security risks \cite{owasp}, and incidents such as the Log4Shell vulnerability in Log4j showed how one flaw in a widely used library can expose thousands of unrelated applications at once.
+
+When a flaw in a package is discovered, it is published as an advisory in public databases. The GitHub Advisory Database \cite{ghsa} and the aggregated OSV.dev database \cite{osv} can be queried by package name and version, and most advisories carry a CVSS vector, the industry-standard description of how severe the vulnerability is \cite{cvss31, cvss40}. The information needed to find vulnerable dependencies therefore exists. What a student or a small team lacks is a simple tool that takes the dependency list they already have, checks it, and presents the result in a form that says \emph{what is risky and what to fix first}.
+
+\subsection{Problem Statement}
+Teams that build on npm packages face five connected problems: (1) \textbf{no visibility}: nothing warns a developer when a dependency they already use is found to be vulnerable; (2) \textbf{no prioritisation}: raw scanner output lists findings without saying which matter most, and ad-hoc risk scores are not comparable across tools; (3) \textbf{hidden health problems}: outdated versions and incompatible licenses are as much a risk as known vulnerabilities but are checked separately, if at all; (4) \textbf{no structure}: a flat list does not show which top-level package pulls in which sub-dependencies; and (5) \textbf{no feedback loop}: a team cannot easily see whether a fix actually lowered the risk, or whether the project is getting safer over time.
+
+The project therefore aims to design, build and test a system that checks a project's declared npm dependencies against live vulnerability data, scores every finding on the standard CVSS scale, reports outdated versions and license issues, shows how dependencies connect, and lets the team apply a fix and immediately see its effect.
+
+\section{Existing System and Its Limitations}
+Several tools address parts of this problem. \texttt{npm audit} \cite{npmaudit} runs in the terminal and reports advisories for an installed project, but it needs a full install and a lockfile and produces text output with no history. GitHub Dependabot \cite{dependabot} raises alerts and pull requests, but only for repositories hosted on GitHub with the feature enabled. Commercial platforms such as Snyk are comprehensive but are accounts-based services aimed at organisations. OSV-Scanner \cite{osvscanner} is an accurate command-line scanner without a dashboard. Table~\ref{tab:existing} summarises the gap PatchWatch fills for a team that simply has a \texttt{package.json}.
+
+\begin{table}[H]
+\centering
+\small
+\caption{Comparison of existing approaches with PatchWatch}
+\label{tab:existing}
+\begin{tabularx}{\textwidth}{>{\raggedright\arraybackslash}X c c c c}
+\toprule
+\textbf{Capability} & \textbf{npm audit} & \textbf{Dependabot} & \textbf{OSV-Scanner} & \textbf{PatchWatch} \\
+\midrule
+Works from a plain \texttt{package.json} upload & no & no & partial & yes \\
+Visual dashboard and prioritised fixes & no & partial & no & yes \\
+Official CVSS score per finding & partial & yes & yes & yes \\
+Latest-version and license check in one view & no & no & no & yes \\
+Interactive dependency graph & no & no & no & yes \\
+Scan history and risk trend & no & partial & no & yes \\
+Apply a fix and rescan in one click & partial & yes (PR) & no & yes \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\section{Proposed System}
+PatchWatch is a single web application for a developer or a team. The user creates a project, uploads its \texttt{package.json}, and runs a scan. Behind the interface, the backend extracts runtime and development dependencies, resolves a concrete version for each, and in parallel (a) queries OSV.dev for known vulnerabilities and computes each finding's CVSS base score, and (b) asks the npm registry for the latest version, the update gap and the license of each package, together with its own declared dependencies. The results are stored as a scan and returned to the dashboard, which shows the project's highest CVSS score, counts by severity, the three most urgent fixes, CVSS charts, a dependency table and an interactive dependency graph. Each priority fix offers an \emph{Upgrade \& rescan} action, and each project keeps a timestamped trend of its highest CVSS score across scans.
+
+\section{Project Objectives}
+The objectives follow the SMART form and were to be met by the end-semester evaluation:
+\begin{enumerate}
+  \item \textbf{Objective 1 -- Reliable dependency intake:} accept a \texttt{package.json} upload (at most 1 MB), reject invalid files with a clear HTTP error, extract runtime and development dependencies, and report any dependency whose version cannot be resolved instead of silently skipping it.
+  \item \textbf{Objective 2 -- Live, standard vulnerability scoring:} check every resolvable dependency against the live OSV.dev API, attach the official CVSS v3.1/v4.0 base score to every finding that publishes a vector, and rate the project on the standard CVSS qualitative scale.
+  \item \textbf{Objective 3 -- Dependency health:} for every direct dependency report the latest published version, classify the gap as patch, minor or major, and check the license against a configurable allow-list, without failing the scan when the registry is unavailable.
+  \item \textbf{Objective 4 -- Actionable presentation:} present priority fixes, CVSS charts, a dependency table, an interactive dependency graph and a timestamped risk trend, and let the user apply a fix and rescan without uploading the file again.
+  \item \textbf{Objective 5 -- Quality:} verify the backend with an automated test suite that passes in full and covers parsing, scoring, enrichment, graph building, persistence and database upgrades.
+\end{enumerate}
+
+\section{Scope}
+\textbf{In scope:} npm projects described by \texttt{package.json}; vulnerability data from OSV.dev; CVSS v3.x and v4.0 base scores; latest-version, update-type and license checks for direct dependencies; a dependency graph of direct and declared sub-dependencies; scan persistence and history; a single-page web interface; automated backend tests. \textbf{Out of scope:} exact installed versions from \texttt{package-lock.json}, vulnerability checks on transitive dependencies, other ecosystems such as PyPI or Maven, server-side user accounts, automatic pull requests, and production deployment.
+
+\section{Software Engineering Methodology}
+The team followed an \textbf{iterative and incremental} process with a \textbf{modular} design \cite{pressman}. Work was planned increment by increment, reviewed with the faculty advisor, and checked at the prototype (mid-semester) evaluation.
+\begin{itemize}
+  \item \textbf{Incremental:} each increment added one working feature on top of a system that already ran end to end (Table~\ref{tab:increments}). Parsing came first, then the OSV integration, persistence, the React dashboard, and finally dependency health, the graph and CVSS scoring.
+  \item \textbf{Iterative:} earlier parts were revisited as the system grew. The first dashboard used a 0--100 heuristic risk score; our own prototype (MST) report noted that it was not a recognised standard and could fall when a low-severity finding was added, so the final increment replaced it with official CVSS base scores. The frontend was rebuilt once, from a static prototype to a React application driven by real scan data.
+  \item \textbf{Modular:} the backend is split into independent services with narrow interfaces: the parser, the vulnerability checker, the npm registry client, version comparison, license evaluation and the graph builder. Because of this, CVSS scoring and registry enrichment were added without changing the parser, and each service is tested in isolation.
+  \item \textbf{Testing at every stage:} each backend increment came with tests, and the external services (OSV.dev and the npm registry) are replaced by fakes in the API tests so the suite is fast and repeatable. The live integration was checked by hand against real GitHub projects.
+\end{itemize}
+
+\begin{table}[H]
+\centering
+\small
+\caption{Increments of the project (from the repository history)}
+\label{tab:increments}
+\begin{tabularx}{\textwidth}{>{\raggedright\arraybackslash}p{2.3cm} X}
+\toprule
+\textbf{Period} & \textbf{Main increment} \\
+\midrule
+Aug 16 & Project proposal; problem definition and scope \\
+Aug 31 & Repository structure; FastAPI application with health endpoint; \texttt{package.json} parser \\
+Sep 5--7 & First frontend prototype; OSV.dev vulnerability checker; upload and sample-scan endpoints \\
+Oct 10--11 & SQLite persistence with SQLAlchemy models; scan history endpoints; React frontend with routing and a dashboard driven by real data; first automated tests; prototype (MST) evaluation \\
+November & npm registry enrichment (latest version, update type, license policy); dependency graph; official CVSS v3.1/v4.0 scoring; CVSS charts and timestamped trend; Rescan and Upgrade \& rescan; extended tests (36), sample projects, documentation \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+The work was divided by layer, so that each member owned one part of the system end to end while the parts were integrated through the REST API (Table~\ref{tab:roles}).
+
+\begin{table}[H]
+\centering
+\small
+\caption{Division of work}
+\label{tab:roles}
+\begin{tabularx}{\textwidth}{>{\raggedright\arraybackslash}p{2.6cm} X}
+\toprule
+\textbf{Member} & \textbf{Main responsibilities} \\
+\midrule
+Durva Garg & Backend: FastAPI application, parser, OSV.dev checker, database models, npm registry enrichment, dependency graph builder, CVSS scoring \\
+Mysha Bansal & Frontend: React application, dashboard, dependency graph view, CVSS score card and charts, Rescan and Upgrade \& rescan; project proposal and MST report \\
+Diya Gupta & Testing and integration: backend test suites (parser, registry, versioning, licensing, graph, CVSS, API), start/stop scripts, sample projects, documentation \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+% =====================================================================
+% CHAPTER 2
+% =====================================================================
+\chapter{Methodology and Design}
+
+This chapter states the requirements, presents the architecture and design models, and explains how each module was implemented. All diagrams were drawn from the actual source code and use UML notation \cite{uml}. Screenshots are captures of the running application.
+
+\section{Requirements Analysis}
+
+\subsection{Actors and Use Cases}
+The system has one human actor, the \textbf{Developer} (a member of a project team), and two external system actors: \textbf{OSV.dev}, which provides vulnerability advisories, and the \textbf{npm registry}, which provides version, license and dependency metadata (Figure~\ref{fig:usecase}). Running a scan always includes the vulnerability check and the registry enrichment. \emph{Upgrade \& rescan} extends the rescan use case: it changes the stored dependency file before scanning it again.
+
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}[x=1cm,y=1cm]
+  \draw[rounded corners, thick] (2.1,-0.9) rectangle (12.9,10.3);
+  \node[font=\bfseries] at (7.5,9.9) {PatchWatch System};
+
+  \actor{0.8}{6.3}{Developer}
+
+  \node[uc] (u1) at (5.0,9.0) {Register / log in};
+  \node[uc] (u2) at (5.0,7.8) {Create project};
+  \node[uc] (u3) at (5.0,6.6) {Upload \texttt{package.json}};
+  \node[uc] (u4) at (5.0,5.4) {Run scan};
+  \node[uc] (u5) at (5.0,4.2) {Rescan project};
+  \node[uc] (u6) at (5.0,3.0) {Upgrade package \& rescan};
+  \node[uc] (u7) at (5.0,1.8) {View dashboard, CVSS charts and trend};
+  \node[uc] (u8) at (5.0,0.3) {Explore dependency graph};
+
+  \node[uc] (s1) at (10.4,7.0) {Check vulnerabilities and score CVSS};
+  \node[uc] (s2) at (10.4,4.6) {Look up latest version, license and sub-dependencies};
+  \node[uc] (s3) at (10.4,2.2) {Reset risk trend};
+
+  \foreach \n in {u1,u2,u3,u4,u5,u6,u7,u8} \draw (1.25,5.4) -- (\n.west);
+  \draw[darr] (u4.east) -- node[above, sloped, font=\scriptsize]{\guillemotleft include\guillemotright} (s1.west);
+  \draw[darr] (u4.east) -- node[below, sloped, font=\scriptsize]{\guillemotleft include\guillemotright} (s2.west);
+  \draw[darr] (u6.north) -- node[right, font=\scriptsize]{\guillemotleft extend\guillemotright} (u5.south);
+  \draw[darr] (u5.east) to[bend right=50] node[right, font=\scriptsize]{\guillemotleft include\guillemotright} (u4.east);
+  \draw[darr] (s3.west) -- node[above, sloped, font=\scriptsize]{\guillemotleft extend\guillemotright} (u7.east);
+
+  \node[ext] (osv) at (14.6,7.0) {\guillemotleft system\guillemotright\\OSV.dev};
+  \node[ext] (npm) at (14.6,4.6) {\guillemotleft system\guillemotright\\npm registry};
+  \draw (s1.east) -- (osv.west);
+  \draw (s2.east) -- (npm.west);
+\end{tikzpicture}
+\caption{UML use case diagram of PatchWatch}
+\label{fig:usecase}
+\end{figure}
+
+\subsection{Functional and Non-Functional Requirements}
+
+\begin{table}[H]
+\centering
+\small
+\caption{Functional requirements (all implemented and tested)}
+\label{tab:fr}
+\begin{tabularx}{\textwidth}{>{\raggedright\arraybackslash}p{2.6cm} X}
+\toprule
+\textbf{Area} & \textbf{Requirement} \\
+\midrule
+Upload & Accept a \texttt{.json} file up to 1 MB; reject other extensions (400), larger files (413) and invalid JSON (400). \\
+Parsing & Read \texttt{dependencies} and \texttt{devDependencies}; mark development packages; resolve a concrete version for ranges such as \verb|^4.17.15| or \verb|~1.2|; report \texttt{*}, \texttt{latest}, git, URL and file specifiers as skipped with a reason. \\
+Vulnerabilities & Query OSV.dev for every resolvable dependency concurrently; record each advisory's identifier, summary, aliases (CVE ids) and fixed versions; record a per-package error instead of failing the scan when a query fails. \\
+CVSS & Compute each finding's CVSS base score from its CVSS v3.x vector (v4.0 if no v3 vector exists); rate severity on the CVSS scale; report the highest score per scan; fall back to the advisory label when no vector is published. \\
+Health & For every direct dependency report the latest version on npm and the update type (up-to-date, patch, minor, major, unknown); evaluate the license (including SPDX expressions) against an editable allow-list as allowed, review or unknown. \\
+Graph & Build a graph of the project, its direct dependencies and their declared sub-dependencies; share a sub-dependency used by several packages; cap transitive nodes for readability and report how many were left out. \\
+History & Store every scan, its findings, dependencies and graph; list, fetch and delete scans; upgrade older databases automatically. \\
+Dashboard & Show highest CVSS score and rating, counts, priority fixes with CVSS, CVSS breakdown, per-package CVSS chart, timestamped trend, dependency table with filters and an interactive graph. \\
+Actions & Rescan with the last uploaded file; upgrade a vulnerable package to its latest version and rescan in one click; reset the trend. \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+The main non-functional requirements are: \textbf{performance} (a scan of a typical project with a few dozen dependencies completes within a few seconds; at most 10 concurrent requests per external service); \textbf{reliability} (an outage of the npm registry, a failed OSV query or an unknown package never fails the whole scan); \textbf{correctness and transparency} (scores follow the published CVSS specification, and anything not checked is labelled as such rather than shown as clean); \textbf{maintainability} (each service is a pure, separately tested module; the license policy is a JSON file that can be changed without code changes); \textbf{usability} (the dashboard explains what each number means and stays readable on laptop-size screens); and \textbf{portability} (runs on Windows, macOS and Linux with one start script).
+
+\section{System Architecture}
+
+\subsection{High-Level Design}
+PatchWatch uses a three-tier client--server architecture (Figure~\ref{fig:arch}). The \textbf{client tier} is a single-page React application that calls the REST API with Axios. The \textbf{application tier} is one FastAPI application served by Uvicorn: \texttt{main.py} defines the routes and orchestrates a scan, and the \texttt{services} package holds the parser, the OSV checker with CVSS scoring, the npm registry client, version and license logic, and the graph builder. The \textbf{data tier} is an SQLite database accessed through SQLAlchemy, plus the two external services. The browser never contacts OSV.dev or npm directly, so all external calls, error handling and scoring live in one place.
+
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}[font=\small]
+  % client tier
+  \node[draw, fill=gray!8, minimum width=15.5cm, minimum height=2.6cm, anchor=north west] (ct) at (0,0) {};
+  \node[anchor=north west, font=\scriptsize\bfseries] at (0.1,-0.05) {CLIENT TIER (web browser)};
+  \node[box, minimum width=2.3cm] at (1.6,-1.0) {Login /\\Register};
+  \node[box, minimum width=2.3cm] at (4.3,-1.0) {Projects};
+  \node[box, minimum width=2.3cm] at (7.0,-1.0) {Upload};
+  \node[box, minimum width=2.3cm] at (9.7,-1.0) {Dashboard};
+  \node[box, minimum width=2.6cm] at (12.6,-1.0) {Dependency\\graph (Cytoscape)};
+  \node[font=\scriptsize, align=center] at (7.75,-2.15) {React 19, TypeScript, Tailwind \textbullet\ scanApi.ts (Axios) \textbullet\ runProjectScan.ts \textbullet\ mapScanToDashboard.ts \textbullet\ localStorage};
+
+  \draw[arr, <->] (7.75,-2.6) -- node[right, font=\scriptsize]{HTTP / JSON, multipart upload} (7.75,-3.3);
+
+  % application tier
+  \node[draw, fill=blue!3, minimum width=15.5cm, minimum height=3.6cm, anchor=north west] at (0,-3.3) {};
+  \node[anchor=north west, font=\scriptsize\bfseries] at (0.1,-3.35) {APPLICATION TIER (Python, FastAPI)};
+  \node[box, text width=4.4cm, minimum height=1.4cm, font=\scriptsize] at (2.75,-4.6) {\texttt{main.py}: routes \texttt{/scan}, \texttt{/scans}, \texttt{/scans/\{id\}}, \texttt{/stats}, \texttt{/health}; CORS; DB upgrade on start};
+  \node[box, text width=2.45cm, font=\scriptsize] at (6.6,-4.3) {\texttt{parser.py}\\versions};
+  \node[box, text width=2.45cm, font=\scriptsize] at (9.3,-4.3) {\texttt{vuln\_checker.py}\\OSV + CVSS};
+  \node[box, text width=2.45cm, font=\scriptsize] at (12.0,-4.3) {\texttt{registry.py}\\npm lookups};
+  \node[box, text width=2.45cm, font=\scriptsize] at (6.6,-5.75) {\texttt{graph.py}\\graph builder};
+  \node[box, text width=2.45cm, font=\scriptsize] at (9.3,-5.75) {\texttt{versioning.py}\\semver gaps};
+  \node[box, text width=2.45cm, font=\scriptsize] at (12.0,-5.75) {\texttt{licensing.py}\\SPDX policy};
+  \node[box, text width=4.4cm, font=\scriptsize] at (2.75,-6.2) {\texttt{models.py} / \texttt{database.py}: SQLAlchemy 2 ORM};
+
+  \draw[arr, <->] (2.75,-6.9) -- node[right, font=\scriptsize]{SQL} (2.75,-7.6);
+  \draw[arr] (9.3,-6.9) -- (9.3,-7.6);
+  \draw[arr] (12.0,-6.9) -- (12.0,-7.6);
+
+  % data tier
+  \node[draw, fill=green!4, minimum width=15.5cm, minimum height=2.5cm, anchor=north west] at (0,-7.6) {};
+  \node[anchor=north east, font=\scriptsize\bfseries] at (15.4,-7.65) {DATA AND EXTERNAL SERVICES};
+  \node[store] at (2.75,-9.1) {SQLite\\\texttt{patchwatch.db}};
+  \node[store, minimum width=3cm] at (6.3,-9.1) {\texttt{license\_policy}\\\texttt{.json}};
+  \node[ext] at (9.3,-9.0) {OSV.dev API};
+  \node[ext] at (12.6,-9.0) {npm registry};
+\end{tikzpicture}
+\caption{System architecture of PatchWatch}
+\label{fig:arch}
+\end{figure}
+
+Two design decisions shape the system. First, \textbf{the two external lookups run concurrently and fail independently}: \texttt{asyncio.gather} runs the OSV check and the npm enrichment at the same time, each limited to 10 requests in flight, and every failure is captured per package. A registry outage therefore removes only the health columns, never the vulnerability results. Second, \textbf{scoring uses a published standard}: severity is computed from each advisory's CVSS vector by the reference formula \cite{cvss31, cvss40}, so a 9.8 in PatchWatch means the same as a 9.8 in any other tool.
+
+\subsection{Technical Stack}
+\begin{itemize}
+  \item \textbf{Backend:} Python 3.10+, FastAPI 0.165 \cite{fastapi}, Uvicorn, httpx (async HTTP client), python-multipart, and the \texttt{cvss} library \cite{cvsslib} for CVSS v3/v4 base scores.
+  \item \textbf{Database:} SQLite through SQLAlchemy 2.1 \cite{sqlalchemy}; created on first run and upgraded in place.
+  \item \textbf{Frontend:} React 19 \cite{react}, TypeScript 6, Vite 8, Tailwind CSS 4, React Router 7, Axios, Cytoscape.js \cite{cytoscape} for the graph, lucide-react icons.
+  \item \textbf{External data:} OSV.dev query API \cite{osv} (npm ecosystem) and the npm public registry \cite{npmregistry}.
+  \item \textbf{Testing and tools:} pytest with FastAPI's \texttt{TestClient}, pytest-cov, the TypeScript compiler for type checks, Git and GitHub, and \texttt{start}/\texttt{stop} scripts for Windows, macOS and Linux.
+\end{itemize}
+
+\section{Design Models}
+
+\subsection{Data Flow}
+The context diagram (Figure~\ref{fig:dfd}a) shows what the developer and the two external services exchange with the system. The Level~1 diagram (Figure~\ref{fig:dfd}b) splits the system into six processes and three data stores. Intake (1.0) feeds two independent lookups, vulnerability scoring (2.0) and health enrichment (3.0); their results are combined by graph building (4.0), stored by persistence (5.0) and read by presentation (6.0).
+
+\begin{figure}[H]
+\centering
+\begin{subfigure}{\textwidth}
+\centering
+\begin{tikzpicture}[font=\small]
+  \node[proc, minimum size=24mm, font=\small] (sys) at (0,0) {0\\PatchWatch\\system};
+  \node[box] (dev) at (-6.2,0) {Developer};
+  \node[ext] (osv) at (6.2,1.4) {OSV.dev};
+  \node[ext] (npm) at (6.2,-1.4) {npm registry};
+  \draw[arr] ([yshift=2.5mm]dev.east) -- node[above, font=\scriptsize]{package.json, rescan, upgrade} ([yshift=2.5mm]sys.west);
+  \draw[arr] ([yshift=-2.5mm]sys.west) -- node[below, font=\scriptsize]{CVSS score, fixes, charts, graph} ([yshift=-2.5mm]dev.east);
+  \draw[arr] (sys.30) -- node[above, sloped, font=\scriptsize]{name, version} ([yshift=1.5mm]osv.west);
+  \draw[arr] ([yshift=-1.5mm]osv.west) -- node[below, sloped, font=\scriptsize]{advisories, CVSS vectors} (sys.12);
+  \draw[arr] (sys.-12) -- node[above, sloped, font=\scriptsize]{name, version} ([yshift=1.5mm]npm.west);
+  \draw[arr] ([yshift=-1.5mm]npm.west) -- node[below, sloped, font=\scriptsize]{latest, license, deps} (sys.-30);
+\end{tikzpicture}
+\caption{Level 0 -- context diagram}
+\end{subfigure}
+
+\vspace{4mm}
+\begin{subfigure}{\textwidth}
+\centering
+\resizebox{\textwidth}{!}{%
+\begin{tikzpicture}[font=\scriptsize]
+  \node[box, font=\scriptsize] (dev) at (0,0) {Developer};
+  \node[proc] (p1) at (3.3,0) {1.0\\Validate and\\parse file};
+  \node[proc] (p2) at (7.0,1.9) {2.0\\Check vulns,\\score CVSS};
+  \node[proc] (p3) at (7.0,-1.9) {3.0\\Enrich from\\npm registry};
+  \node[proc] (p4) at (10.7,0) {4.0\\Build\\graph};
+  \node[proc] (p5) at (10.7,-4.9) {5.0\\Persist\\scan};
+  \node[proc] (p6) at (3.3,-4.9) {6.0\\Present\\dashboard};
+  \node[ext, font=\scriptsize, minimum width=18mm, minimum height=7mm] (osv) at (10.7,2.9) {OSV.dev};
+  \node[ext, font=\scriptsize, minimum width=18mm, minimum height=7mm] (npm) at (7.0,-3.75) {npm registry};
+  \node[dstore] (d1) at (14.0,-4.5) {D1\ \ scans, findings};
+  \node[dstore] (d2) at (14.0,-5.3) {D2\ \ dependencies, graphs};
+  \node[dstore, align=center] (d3) at (-0.3,-4.9) {D3\ \ browser:\\projects, last file,\\trend points};
+
+  \draw[arr] (dev) -- node[above]{package.json} (p1);
+  \draw[arr] (p1) -- node[above, sloped]{dependencies} (p2);
+  \draw[arr] (p1) -- node[below, sloped]{dependencies} (p3);
+  \draw[arr, <->] (p2) -- node[above, sloped]{query / advisories} (osv);
+  \draw[arr, <->] (p3) -- node[right]{latest, license, deps} (npm);
+  \draw[arr] (p2) -- node[above, sloped]{findings + CVSS} (p4);
+  \draw[arr] (p3) -- node[below, sloped]{health, children} (p4);
+  \draw[arr] (p4) -- node[right]{scan record} (p5);
+  \draw[arr] (p5) -- (d1.west);
+  \draw[arr] (p5) -- (d2.west);
+  \draw[arr] (p5) -- node[below]{scan JSON} (p6);
+  \draw[arr, <->] (p6) -- (d3);
+  \draw[arr] (p6) -- node[left, align=center, pos=0.45]{score, charts,\\graph} (dev);
+\end{tikzpicture}}
+\caption{Level 1 -- main processes and data stores}
+\end{subfigure}
+\caption{Data flow diagrams: (a) Level 0 context diagram, (b) Level 1 diagram}
+\label{fig:dfd}
+\end{figure}
+
+\subsection{Class Design}
+Figure~\ref{fig:class} shows the four SQLAlchemy domain classes and the service modules. \texttt{Scan} is the central aggregate: it owns its findings, its dependency rows and its graph, which are deleted with it. The lower part shows where the logic lives. The services are plain modules of pure functions plus two asynchronous clients; none of them depends on FastAPI, which is why each can be tested on its own.
+
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}[font=\scriptsize]
+  \node[cls] (scan) at (2.4,0) {\textbf{Scan}
+    \nodepart{second}+ id: int\\+ filename: str\\+ created\_at: datetime\\+ total\_deps, skipped\_deps: int\\+ vulnerable\_deps: int\\+ critical, high, medium, low: int\\+ findings: list[Finding]\\+ dependencies: list[ScanDependency]\\+ graph: ScanGraph [0..1]};
+  \node[cls] (find) at (8.4,1.7) {\textbf{Finding}
+    \nodepart{second}+ package, version: str\\+ vuln\_id: str (GHSA/CVE)\\+ summary, severity: str\\+ fixed\_versions, aliases: str\\+ cvss\_score: float [0..1]\\+ cvss\_vector: str [0..1]};
+  \node[cls] (dep) at (8.4,-1.9) {\textbf{ScanDependency}
+    \nodepart{second}+ name, spec, version: str\\+ dev: bool\\+ latest\_version, update\_type: str\\+ license, license\_status: str\\+ registry\_error: str [0..1]};
+  \node[cls] (gr) at (13.6,0) {\textbf{ScanGraph}
+    \nodepart{second}+ data: JSON\\\ \ nodes, edges,\\\ \ truncated\_transitive};
+  \draw[{Diamond[fill=black,length=3mm,width=2mm]}-] (scan.east |- find.west) -- node[above, pos=0.85]{0..*} (find.west);
+  \draw[{Diamond[fill=black,length=3mm,width=2mm]}-] (scan.east |- dep.west) -- node[above, pos=0.85]{0..*} (dep.west);
+  \draw[{Diamond[fill=black,length=3mm,width=2mm]}-] (scan.north) -- ++(0,1.4) -| node[above, pos=0.25]{0..1} (gr.north);
+
+  \node[cls] (vc) at (2.4,-5.6) {\guillemotleft module\guillemotright\ \textbf{vuln\_checker}
+    \nodepart{second}+ MAX\_CONCURRENT = 10\\+ check\_all\_dependencies(deps)\\- \_cvss(advisory): score, vector\\+ cvss\_rating(score): str\\- \_severity(advisory, cvss)};
+  \node[cls] (rg) at (8.4,-5.6) {\guillemotleft module\guillemotright\ \textbf{registry}
+    \nodepart{second}+ MAX\_CONCURRENT = 10\\+ RETRIES = 2\\+ enrich\_dependencies(deps)\\- \_enrich\_one(client, dep)};
+  \node[cls] (vs) at (13.6,-4.7) {\guillemotleft module\guillemotright\ \textbf{versioning}
+    \nodepart{second}+ compare\_versions(a, b)\\+ classify\_update(cur, latest)};
+  \node[cls] (lc) at (13.6,-6.6) {\guillemotleft module\guillemotright\ \textbf{licensing}
+    \nodepart{second}+ load\_policy(path)\\+ evaluate\_license(text, allowed)};
+  \node[cls] (pa) at (2.4,-8.6) {\guillemotleft module\guillemotright\ \textbf{parser}
+    \nodepart{second}+ parse\_package\_json\_content(text)\\+ clean\_version(spec)};
+  \node[cls] (gb) at (8.4,-8.6) {\guillemotleft module\guillemotright\ \textbf{graph}
+    \nodepart{second}+ MAX\_TRANSITIVE\_NODES = 120\\+ build\_graph(rows)};
+  \draw[darr] (rg.east) -- node[above, font=\tiny]{uses} (vs.west);
+  \draw[darr] (rg.east) -- node[below, font=\tiny]{uses} (lc.west);
+\end{tikzpicture}
+\caption{UML class diagram (domain model and service modules)}
+\label{fig:class}
+\end{figure}
+
+\subsection{Database Design}
+The database has four tables (Figure~\ref{fig:er}). The \texttt{scans} table holds the summary of one upload, and the other three tables hang off it with a foreign key and cascade on delete. The graph is stored as one JSON document because it is always read and written as a whole. New tables were added in later increments rather than new columns on \texttt{scans}, so that databases created by an earlier version keep working; the only added columns, \texttt{cvss\_score} and \texttt{cvss\_vector} on \texttt{findings}, are added automatically by an idempotent upgrade step that runs on startup.
+
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}[font=\scriptsize]
+  \node[cls] (s) at (0,0) {\textbf{scans}
+    \nodepart{second}PK id\\filename, created\_at\\total\_deps, skipped\_deps\\vulnerable\_deps\\critical, high, medium, low};
+  \node[cls] (f) at (6.0,2.2) {\textbf{findings}
+    \nodepart{second}PK id\\FK scan\_id $\rightarrow$ scans\\package, version, vuln\_id\\summary, severity\\fixed\_versions, aliases\\cvss\_score, cvss\_vector \emph{(added)}};
+  \node[cls] (d) at (6.0,-1.6) {\textbf{scan\_dependencies}
+    \nodepart{second}PK id\\FK scan\_id $\rightarrow$ scans (index)\\name, spec, version, dev\\latest\_version, update\_type\\license, license\_status\\registry\_error};
+  \node[cls] (g) at (11.2,0.3) {\textbf{scan\_graphs}
+    \nodepart{second}PK id\\FK scan\_id (unique)\\data (JSON)};
+  \draw (s.east) -- node[above, pos=0.12]{1} node[above, pos=0.88]{0..*} (f.west);
+  \draw (s.east) -- node[below, pos=0.12]{1} node[below, pos=0.88]{0..*} (d.west);
+  \draw (s.south) -- ++(0,-2.9) -| node[below, pos=0.25]{1 \hspace{3cm} 0..1} (g.south);
+\end{tikzpicture}
+\caption{Entity relationship diagram of the PatchWatch database}
+\label{fig:er}
+\end{figure}
+
+\subsection{Dependency Check States}
+Each dependency in the uploaded file ends in exactly one vulnerability state and, independently, one health state (Figure~\ref{fig:states}). This is what lets the dashboard say \emph{why} a package was not checked instead of showing it as clean.
+
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}[node distance=9mm and 14mm, font=\small]
+  \node[fill=black, circle, inner sep=2.5pt] (start) {};
+  \node[state, right=8mm of start] (parsed) {Parsed};
+  \node[dec, right=of parsed] (res) {version\\resolved?};
+  \node[state, above=8mm of res] (skip) {skipped};
+  \node[state, right=of res] (q) {OSV queried};
+  \node[state, above right=2mm and 12mm of q] (ok) {ok};
+  \node[state, right=14mm of q] (vul) {vulnerable};
+  \node[state, below right=2mm and 12mm of q] (err) {error};
+  \draw[arr] (start) -- (parsed);
+  \draw[arr] (parsed) -- (res);
+  \draw[arr] (res) -- node[left, font=\scriptsize]{no (\texttt{*}, git, url)} (skip);
+  \draw[arr] (res) -- node[above, font=\scriptsize]{yes} (q);
+  \draw[arr] (q) -- node[above, sloped, font=\scriptsize]{no advisories} (ok);
+  \draw[arr] (q) -- node[above, font=\scriptsize]{advisories} (vul);
+  \draw[arr] (q) -- node[below, sloped, font=\scriptsize]{HTTP failure} (err);
+
+  \node[font=\small\bfseries, anchor=west] at (-0.2,-3.0) {Health (npm registry), independent of the above:};
+  \node[state] (h1) at (1.2,-4.0) {up-to-date};
+  \node[state] (h2) at (4.0,-4.0) {patch};
+  \node[state] (h3) at (6.4,-4.0) {minor};
+  \node[state] (h4) at (8.8,-4.0) {major};
+  \node[state] (h5) at (11.6,-4.0) {unknown /\\not checked};
+  \node[state] (l1) at (2.6,-5.4) {license allowed};
+  \node[state] (l2) at (6.4,-5.4) {license review};
+  \node[state] (l3) at (10.2,-5.4) {license unknown};
+\end{tikzpicture}
+\caption{States a dependency can end in after a scan}
+\label{fig:states}
+\end{figure}
+
+\subsection{Workflows}
+Figure~\ref{fig:activity} shows the scan workflow from upload to dashboard. The two external lookups run in parallel (the fork bar), and the scan always completes even when one of them fails. Figure~\ref{fig:sequence} shows the \emph{Upgrade \& rescan} interaction: the browser edits its stored copy of the dependency file, uploads it again, and the dashboard and trend are refreshed with the new scan.
+
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}[node distance=5.5mm, font=\small]
+  \node[fill=black, circle, inner sep=3pt] (s) {};
+  \node[act, below=of s] (a1) {Developer uploads \texttt{package.json} (or clicks Rescan)};
+  \node[act, below=of a1] (a2) {\texttt{POST /scan}: check extension and size};
+  \node[dec, below=of a2] (d1) {valid JSON?};
+  \node[act, right=12mm of d1, text width=3.4cm] (e1) {return 400 / 413 with message};
+  \node[act, below=of d1] (a3) {extract dependencies, resolve versions};
+  \node[draw, fill=black, minimum width=9cm, minimum height=1.5mm, inner sep=0, below=of a3] (fork) {};
+  \node[act, below left=5mm and -32mm of fork, text width=4.6cm] (b1) {query OSV.dev (10 at a time); compute CVSS per advisory};
+  \node[act, below right=5mm and -32mm of fork, text width=4.6cm] (b2) {query npm registry (10 at a time, 2 retries); latest, license, sub-deps};
+  \node[draw, fill=black, minimum width=9cm, minimum height=1.5mm, inner sep=0, below=25mm of fork] (join) {};
+  \node[act, below=of join] (a4) {count severities; build graph (cap 120 transitive nodes)};
+  \node[act, below=of a4] (a5) {save Scan, Findings, Dependencies, Graph in one transaction};
+  \node[act, below=of a5] (a6) {frontend maps scan to dashboard; adds timestamped trend point; remembers the file};
+  \node[draw, circle, inner sep=3pt, below=of a6] (end) {};
+  \node[fill=black, circle, inner sep=1.8pt] at (end) {};
+  \draw[arr] (s) -- (a1); \draw[arr] (a1) -- (a2); \draw[arr] (a2) -- (d1);
+  \draw[arr] (d1) -- node[above, font=\scriptsize]{no} (e1);
+  \draw[arr] (d1) -- node[right, font=\scriptsize]{yes} (a3);
+  \draw[arr] (a3) -- (fork);
+  \draw[arr] (fork.south -| b1.north) -- (b1); \draw[arr] (fork.south -| b2.north) -- (b2);
+  \draw[arr] (b1) -- (join.north -| b1.south); \draw[arr] (b2) -- (join.north -| b2.south);
+  \draw[arr] (join) -- (a4); \draw[arr] (a4) -- (a5); \draw[arr] (a5) -- (a6); \draw[arr] (a6) -- (end);
+\end{tikzpicture}
+\caption{Activity diagram: running a scan}
+\label{fig:activity}
+\end{figure}
+
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}[font=\scriptsize]
+  \node[lane] (u) at (0,0) {Developer};
+  \node[lane] (fe) at (3.8,0) {Dashboard (React)};
+  \node[lane] (ls) at (7.4,0) {localStorage};
+  \node[lane] (be) at (10.6,0) {FastAPI};
+  \node[lane] (ex) at (13.6,0) {OSV / npm};
+  \foreach \n in {u,fe,ls,be,ex} \draw[dashed, gray] (\n.south) -- ++(0,-9.4);
+  \draw[arr] (0,-1.0) -- node[above, xshift=-2mm]{click ``Upgrade mongoose \& rescan''} (3.7,-1.0);
+  \draw[arr] (3.8,-1.8) -- node[above]{getLastUploadedFile(project)} (7.4,-1.8);
+  \draw[darr] (7.4,-2.4) -- node[above]{package.json text} (3.8,-2.4);
+  \draw[arr] (3.9,-3.0) -- ++(0.6,0) -- ++(0,-0.45) -- ++(-0.6,0);
+  \node[right, font=\scriptsize] at (4.55,-3.22) {set \texttt{"mongoose": "\^{}9.13.1"}};
+  \draw[arr] (3.9,-4.2) -- node[above, pos=0.6]{POST /scan (updated file)} (10.5,-4.2);
+  \draw[arr] (10.7,-4.9) -- node[above]{query} (13.6,-4.9);
+  \draw[darr] (13.6,-5.5) -- node[below]{advisories, metadata} (10.7,-5.5);
+  \draw[darr] (10.5,-6.2) -- node[above, pos=0.4]{scan JSON (max\_cvss 9.8)} (3.9,-6.2);
+  \draw[arr] (3.9,-6.9) -- node[above, font=\tiny]{save dashboard, trend, file} (7.4,-6.9);
+  \draw[darr] (3.7,-7.7) -- node[above, align=center]{score 10.0 $\rightarrow$ 9.8,\\new trend point} (0,-7.7);
+  \foreach \y/\h in {1.0/0.4,4.2/2.0,6.9/0.4} \draw[fill=white] (3.7,-\y) rectangle ++(0.2,-\h);
+  \draw[fill=white] (10.5,-4.2) rectangle ++(0.2,-2.0);
+\end{tikzpicture}
+\caption{Sequence diagram: Upgrade \& rescan}
+\label{fig:sequence}
+\end{figure}
+
+\section{Implementation Details}
+
+\subsection{Module 1: Upload, Parsing and Version Resolution}
+\texttt{POST /scan} accepts a multipart upload, rejects files that do not end in \texttt{.json} (HTTP 400), files over 1 MB (HTTP 413) and content that is not valid UTF-8 JSON (HTTP 400). \texttt{parser.py} reads both \texttt{dependencies} and \texttt{devDependencies} and marks each entry as runtime or development. npm version specifiers such as \verb|^4.17.15| or \verb|~1.2| describe a range, but a vulnerability database needs one version, so \texttt{clean\_version} returns the lowest version the range allows. Specifiers that cannot be resolved (\texttt{*}, \texttt{latest}, git, URL and file references) return \texttt{None} and the dependency is reported as \emph{skipped} with a reason.
+
+\begin{lstlisting}[language=Python, caption={Version resolution in \texttt{parser.py}}]
+def clean_version(spec: str) -> str | None:
+    if not isinstance(spec, str):
+        return None
+    if spec.startswith(("git", "http", "file:", "link:", "workspace:")):
+        return None
+    m = _VERSION_RE.search(spec)
+    if not m:
+        return None
+    major, minor, patch, pre = m.groups()
+    return f"{major}.{minor or 0}.{patch or 0}{pre or ''}"
+\end{lstlisting}
+
+\subsection{Module 2: Vulnerability Checking and CVSS Scoring}
+\texttt{vuln\_checker.py} sends one query per dependency to the OSV.dev API with the package name, the npm ecosystem and the resolved version. The queries run concurrently with \texttt{asyncio.gather}; a semaphore limits them to 10 in flight and each has a 15-second timeout. A failed query is recorded as that package's error and does not abort the scan.
+
+For every advisory returned, the checker records its identifier, summary, aliases (such as CVE numbers) and the versions that fix it. It then computes the \textbf{CVSS base score}. CVSS (Common Vulnerability Scoring System) is the industry standard maintained by FIRST: a vector such as \texttt{CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:H} describes how the vulnerability is exploited (attack vector, complexity, privileges, user interaction) and what it affects (confidentiality, integrity, availability), and the specification defines the formula that turns it into a score from 0.0 to 10.0 \cite{cvss31}. OSV lists these vectors under \texttt{severity}, sometimes per affected package. PatchWatch prefers the v3.x vector because it is the most widely reported, uses v4.0 \cite{cvss40} when it is the only one, and computes the score with the \texttt{cvss} library \cite{cvsslib}, which implements the reference formulas. The severity label then follows the CVSS qualitative scale (Table~\ref{tab:cvssscale}); only when an advisory publishes no vector does the checker fall back to the advisory's own label.
+
+\begin{lstlisting}[language=Python, caption={CVSS base score from an OSV advisory (\texttt{vuln\_checker.py})}]
+def _cvss(vuln: dict) -> dict | None:
+    entries = list(vuln.get("severity") or [])
+    for affected in vuln.get("affected", []):
+        entries += affected.get("severity") or []
+    vectors = {e.get("type"): e.get("score") for e in entries if e.get("score")}
+    for kind, parser in (("CVSS_V3", CVSS3), ("CVSS_V4", CVSS4)):
+        vector = vectors.get(kind)
+        if not vector:
+            continue
+        try:
+            score = float(parser(vector).base_score)
+        except Exception:          # malformed vector: try the next one
+            continue
+        return {"score": round(score, 1), "vector": vector}
+    return None
+\end{lstlisting}
+
+\begin{table}[H]
+\centering
+\small
+\caption{CVSS qualitative severity rating scale used by PatchWatch \cite{cvss31}}
+\label{tab:cvssscale}
+\begin{tabular}{lcc}
+\toprule
+\textbf{Rating} & \textbf{CVSS base score} & \textbf{Dashboard colour} \\
+\midrule
+None & 0.0 & green \\
+Low & 0.1 -- 3.9 & green \\
+Medium & 4.0 -- 6.9 & amber \\
+High & 7.0 -- 8.9 & orange \\
+Critical & 9.0 -- 10.0 & red \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+CVSS scores individual vulnerabilities; it does not define a score for a whole project. PatchWatch therefore reports the \textbf{highest CVSS base score} among a project's findings as its headline number, which is the common convention in vulnerability management (``the project is as exposed as its worst known flaw''), and shows the full distribution alongside it. This replaced the prototype's 0--100 average-of-points heuristic, which was not comparable with other tools and could decrease when a new low-severity finding was added.
+
+\subsection{Module 3: Dependency Health from the npm Registry}
+\texttt{registry.py} fetches, for each direct dependency, the registry document of the \texttt{latest} version and of the declared version \cite{npmregistry}. Scoped names such as \texttt{@prisma/client} are URL-encoded correctly. Requests are limited to 10 in flight and retried twice; a 404 means the package or version does not exist, and any other failure is stored in the package's \texttt{registry\_error} field so that the scan still completes.
+
+\texttt{versioning.py} compares the resolved and latest versions numerically according to Semantic Versioning \cite{semver}, including pre-release ordering, and classifies the gap as \emph{up-to-date}, \emph{patch}, \emph{minor}, \emph{major} or \emph{unknown}. \texttt{licensing.py} extracts the license from the version document (handling legacy object and array shapes), normalises common non-SPDX spellings, evaluates SPDX expressions such as \texttt{(MIT OR Apache-2.0)}, and compares the result with the allow-list in \texttt{license\_policy.json} \cite{spdx}. A license on the list is \emph{allowed}, any other is flagged for \emph{review}, and a missing license is \emph{unknown}. The policy is a JSON file, so a team can change it without touching code.
+
+\subsection{Module 4: Dependency Graph}
+\texttt{graph.py} combines the vulnerability and registry results into a graph with three node kinds: the project (root), its direct dependencies, and the sub-dependencies each direct dependency declares. A sub-dependency used by several packages becomes one shared node with several parents, and a package that is both direct and transitive stays direct. Large projects can declare hundreds of sub-dependencies, so the builder keeps at most 120 transitive nodes; branches under vulnerable or outdated packages are kept first, and the number of omitted nodes is returned and shown under the graph. On the frontend, Cytoscape.js \cite{cytoscape} draws the graph with nodes coloured by severity and outlined by update status, three filters (everything, direct only, vulnerable \& outdated) and a details panel showing a package's version, latest version, license, vulnerabilities and what depends on it.
+
+\subsection{Module 5: Persistence and API}
+After both lookups finish, the \texttt{/scan} handler builds one \texttt{Scan} with severity counts, one \texttt{Finding} per advisory (with its CVSS score and vector), one \texttt{ScanDependency} per direct dependency, and the graph, and commits them in one transaction (Table~\ref{tab:api}). On startup, \texttt{create\_all} creates any missing tables and an idempotent upgrade adds the CVSS columns to databases created before scoring existed, keeping old scans readable.
+
+\begin{table}[H]
+\centering
+\small
+\caption{Backend REST API}
+\label{tab:api}
+\begin{tabularx}{\textwidth}{>{\ttfamily}l X}
+\toprule
+\textbf{Endpoint} & \textbf{Purpose} \\
+\midrule
+GET /health & Liveness check used by the dashboard's connection indicator \\
+POST /scan & Upload a \texttt{package.json}; check, score, enrich, store and return the full scan \\
+GET /scans & List scans (summary with severity counts and \texttt{max\_cvss}), newest first \\
+GET /scans/\{id\} & One scan with findings (incl.\ CVSS score, vector, version), dependencies and graph \\
+DELETE /scans/\{id\} & Delete a scan and everything attached to it \\
+GET /stats & Summary of the latest scan \\
+GET /api/scan & Parser-only check using the bundled sample file \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\subsection{Module 6: Frontend and Dashboard}
+The frontend is a single-page React application with routes for login and registration, the projects list, the upload page and the dashboard. The module \texttt{scanApi.ts} makes the real backend calls, and the module \texttt{mapScanToDashboard.ts} converts a scan into what the dashboard displays: the highest CVSS score and its rating, the three most urgent fixes ordered by CVSS, a dependency table sorted by risk, the CVSS distribution and the trend point. The main elements are:
+\begin{itemize}
+  \item \textbf{CVSS score card and stat cards:} the highest CVSS base score out of 10 with its rating and the scale, plus counts of dependencies, vulnerable packages, Critical and High findings, outdated packages and license warnings. Each card explains what a zero means (for example ``None $\geq$ 9.0'').
+  \item \textbf{CVSS risk card:} findings by CVSS rating, a bar chart of each vulnerable package's highest CVSS score with the band thresholds, and a line chart of the highest CVSS per scan. Each point is labelled with its scan number and time, and the date is shown once when all scans fall on the same day.
+  \item \textbf{Rescan and Upgrade \& rescan} (\texttt{runProjectScan.ts}): the last uploaded file is stored per project, so \emph{Rescan} re-checks it against the latest advisories without a new upload. Each priority fix offers \emph{Upgrade to \textless latest\textgreater\ \& rescan}, which sets the package to \texttt{\^{}latest} in the stored file and scans it again. \emph{Reset trend} restarts the trend line.
+  \item \textbf{Dependency table and graph:} filters for all, vulnerable, outdated and license-review packages, and the interactive graph described in Module~4.
+\end{itemize}
+
+\textbf{Mocked layer.} Registration, login and the projects list are stored in the browser's \texttt{localStorage} so that the interface could be completed before backend accounts existed. Passwords in this layer are not hashed and tokens are not verified by a server. This is stated in the README and in Section~\ref{sec:analysis}.
+
+\screenshot{upload.jpeg}{Upload page: a dropped \texttt{package.json} is previewed before the scan}{0.8}
+\screenshot{dashboard_cvss.jpg}{Dashboard of the express boilerplate after two Upgrade \& rescan steps: highest CVSS base score (8.1, High), stat cards with explanations, and Rescan using the stored file}{0.85}
+\screenshot{cvss_charts.jpg}{CVSS risk card: findings by CVSS rating, highest CVSS per package, and the timestamped trend (10.0 $\rightarrow$ 9.8 $\rightarrow$ 8.1)}{0.62}
+\screenshot{graph_view.jpg}{Dependency graph (Direct only) with \texttt{jsonwebtoken} selected: its version, latest version, license and findings, and the package that depends on it (\texttt{passport-jwt}) highlighted}{0.6}
+\screenshot{projects_cvss.jpg}{Projects page with each project's CVSS score and rating. The first three entries are built-in demo projects of the mocked layer; the last three are real scans of GitHub projects}{0.8}
+
+% =====================================================================
+% CHAPTER 3
+% =====================================================================
+\chapter{Results and Evaluation}
+
+All results below were measured on the project's own code. The automated suite was run on 29 November 2026 (Python 3.13, FastAPI 0.165, SQLAlchemy 2.1, pytest 9.2), and the live scans were run on the same day on a MacBook Air against the public OSV.dev and npm services.
+
+\section{Testing Methodology}
+\begin{itemize}
+  \item \textbf{Unit testing:} pure functions were tested directly: version cleaning, semantic version comparison and update classification (including pre-releases and numeric rather than string comparison), license normalisation and SPDX expression evaluation, graph construction (shared children, caps and truncation), and CVSS scoring (v3.1 and v4.0 reference vectors, v3 preference, vectors under \texttt{affected}, malformed vectors and every boundary of the rating scale).
+  \item \textbf{Integration testing:} FastAPI's \texttt{TestClient} sent real HTTP requests to the full application backed by a fresh in-memory database. The OSV checker and the npm registry client were replaced by fakes, so the tests are deterministic and run without a network. These tests cover upload validation, persistence, listing, deletion, health and graph data in responses, a complete registry outage, CVSS fields in every endpoint, and upgrading a database created before CVSS existed.
+  \item \textbf{Static checking:} the frontend is type-checked with the TypeScript compiler (\texttt{tsc --noEmit}) at every commit.
+  \item \textbf{End-to-end testing:} the complete flow (create project, upload, scan, dashboard, graph, rescan, upgrade \& rescan, trend) was run on the live application with dependency files of three public GitHub projects (Section~\ref{sec:real}).
+\end{itemize}
+
+\textbf{Results.} All \textbf{36 of 36} automated tests pass in under one second, with \textbf{87\%} statement coverage of the backend (Table~\ref{tab:suite}); \texttt{models.py} and \texttt{graph.py} reach 100\%, \texttt{licensing.py} 98\%, \texttt{registry.py} 97\% and \texttt{main.py} 89\%. The lowest figure, \texttt{vuln\_checker.py} at 59\%, is expected: its network code is replaced by a fake in the API tests and was verified with the live scans instead. Every commit in the final increment was checked to pass the suite and the type check on its own. Table~\ref{tab:cases} lists representative test cases.
+
+\begin{table}[H]
+\centering
+\small
+\caption{Automated test suite}
+\label{tab:suite}
+\begin{tabularx}{\textwidth}{>{\ttfamily}l c X}
+\toprule
+\textbf{File} & \textbf{Tests} & \textbf{What it covers} \\
+\midrule
+test\_parser.py & 2 & Version cleaning; runtime/dev split \\
+test\_versioning.py & 5 & Update levels, numeric comparison, pre-releases, unparseable versions \\
+test\_licensing.py & 6 & License shapes, SPDX expressions, policy file and fallback, aliases \\
+test\_registry.py & 2 & Enrichment happy path and fallbacks; per-package failures \\
+test\_graph.py & 4 & Levels and edges, shared children, direct-and-transitive, truncation cap \\
+test\_cvss.py & 9 & v3.1/v4.0 scores, v3 preference, \texttt{affected} vectors, malformed vectors, rating boundaries, severity fallback \\
+test\_api.py & 4 & Save/list/delete, bad JSON, health and graph in responses, registry outage \\
+test\_api\_cvss.py & 4 & CVSS per finding and \texttt{max\_cvss} in all endpoints, no-vector and clean scans, database upgrade \\
+\midrule
+\textbf{Total} & \textbf{36} & \textbf{36 passed; 87\% statement coverage} \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\begin{table}[H]
+\centering
+\small
+\caption{Representative test cases with expected and actual results}
+\label{tab:cases}
+\begin{tabularx}{\textwidth}{l >{\raggedright\arraybackslash}X >{\raggedright\arraybackslash}p{2.8cm} >{\raggedright\arraybackslash}p{1.7cm} c}
+\toprule
+\textbf{ID} & \textbf{Input / action} & \textbf{Expected} & \textbf{Actual} & \textbf{Status} \\
+\midrule
+TC-01 & Upload invalid JSON & 400 & 400 & PASS \\
+TC-02 & Specifiers \verb|^4.17.15|, \verb|~1.2|, \verb|>=2| & 4.17.15, 1.2.0, 2.0.0 & as expected & PASS \\
+TC-03 & Specifiers \texttt{*}, \texttt{latest}, git URL & skipped, with reason & skipped & PASS \\
+TC-04 & Vector \texttt{CVSS:3.1/AV:N/AC:L/PR:N/} \texttt{UI:N/S:U/C:H/I:H/A:H} & 9.8, Critical & 9.8, Critical & PASS \\
+TC-05 & CVSS v4.0 vector only (VC/VI/VA high) & 9.3 & 9.3 & PASS \\
+TC-06 & Both v4.0 and v3.1 vectors present & v3.1 score used & 3.7 (v3.1) & PASS \\
+TC-07 & Malformed vector & no score, label fallback & None / label & PASS \\
+TC-08 & Scores 9.0, 8.9, 7.0, 6.9, 4.0, 3.9, 0.1 & Critical, High, High, Medium, Medium, Low, Low & as expected & PASS \\
+TC-09 & Advisory labelled High with CVSS 9.8 & Critical (CVSS wins) & Critical & PASS \\
+TC-10 & Versions 1.10.0 vs 1.9.0 & 1.10.0 newer & newer & PASS \\
+TC-11 & License \texttt{(MIT OR Apache-2.0)}; \texttt{GPL-3.0} & allowed; review & as expected & PASS \\
+TC-12 & npm registry completely down & scan saved, health ``not checked'' & 200, scan saved & PASS \\
+TC-13 & Two direct packages sharing a child & one shared node, two edges & as expected & PASS \\
+TC-14 & Database created before CVSS (run upgrade twice) & columns added, rows kept & as expected & PASS \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\section{Performance Metrics}
+Each sample was scanned three times through the running backend against the live services (Table~\ref{tab:perf}). A scan includes parsing, the OSV and npm lookups for every package, CVSS scoring, graph building and the database write. Times vary with network latency; the occasional slower first run reflects cold connections to the external services.
+
+\begin{table}[H]
+\centering
+\small
+\caption{Performance results summary (live OSV.dev and npm, three runs each)}
+\label{tab:perf}
+\begin{tabularx}{\textwidth}{>{\raggedright\arraybackslash}X c c c}
+\toprule
+\textbf{Metric} & \textbf{Target} & \textbf{Achieved} & \textbf{Runs (ms)} \\
+\midrule
+Scan, 16 dependencies (react-redux-realworld) & $<$ 10 s & 1.1 -- 7.1 s & 7073, 1260, 1072 \\
+Scan, 24 dependencies (express boilerplate) & $<$ 10 s & 1.6 -- 6.5 s & 2972, 1572, 6527 \\
+Scan, 39 dependencies (node-express-realworld) & $<$ 10 s & 2.3 -- 4.2 s & 2723, 2250, 4163 \\
+Findings with a CVSS base score & 100\% where published & 125 / 125 & -- \\
+Packages with registry data (5 scans) & all & 127 / 127 & -- \\
+Lookup errors in the five sample scans & 0 & 0 & -- \\
+Automated tests passing & 100\% & 36 / 36 & -- \\
+Backend statement coverage & -- & 87\% & -- \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\subsection{Evaluation on Real Projects}\label{sec:real}
+To check the system on realistic input, the dependency files of three public GitHub projects were scanned (Table~\ref{tab:real}, Figure~\ref{fig:sevchart}). These files ship with the repository under \texttt{Backend/samples}.
+
+\begin{table}[H]
+\centering
+\small
+\caption{Live scan results for three public GitHub projects (29 November 2026)}
+\label{tab:real}
+\begin{tabularx}{\textwidth}{>{\raggedright\arraybackslash}X c c c}
+\toprule
+\textbf{Metric} & \textbf{react-redux-realworld} & \textbf{express boilerplate} & \textbf{node-express-realworld} \\
+\midrule
+Dependencies (runtime + dev) & 16 & 24 & 39 \\
+Vulnerable packages & 2 & 11 & 5 \\
+Findings & 6 & 58 & 41 \\
+Critical / High / Medium / Low & 0 / 3 / 3 / 0 & 6 / 14 / 34 / 4 & 0 / 17 / 22 / 2 \\
+Highest CVSS (rating) & 7.5 (High) & 10.0 (Critical) & 8.7 (High) \\
+Most severe package & marked & mongoose & axios \\
+Findings scored with CVSS v4.0 & 1 & 2 & 11 \\
+Outdated direct dependencies & 14 & 24 & 39 \\
+License warnings & 0 & 1 (pm2, AGPL-3.0) & 0 \\
+Graph nodes / edges & 79 / 106 & 129 / 145 & 160 / 237 \\
+Transitive nodes omitted by the cap & 0 & 0 & 108 \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}
+\begin{axis}[
+  ybar stacked, bar width=22pt, width=0.8\textwidth, height=6.2cm,
+  ylabel={Findings}, ymin=0,
+  symbolic x coords={react-redux-realworld, express boilerplate, node-express-realworld},
+  xtick=data, xticklabel style={font=\small},
+  legend style={at={(0.5,1.03)}, anchor=south, legend columns=4, font=\small},
+  nodes near coords={\pgfmathprintnumber{\pgfplotspointmeta}},
+  nodes near coords style={font=\scriptsize},
+  point meta=explicit symbolic,
+  enlarge x limits=0.25
+]
+\addplot[fill=red!70] coordinates {(react-redux-realworld,0) [{}] (express boilerplate,6) [6] (node-express-realworld,0) [{}]};
+\addplot[fill=orange!70] coordinates {(react-redux-realworld,3) [3] (express boilerplate,14) [14] (node-express-realworld,17) [17]};
+\addplot[fill=yellow!70!orange] coordinates {(react-redux-realworld,3) [3] (express boilerplate,34) [34] (node-express-realworld,22) [22]};
+\addplot[fill=green!55] coordinates {(react-redux-realworld,0) [{}] (express boilerplate,4) [4] (node-express-realworld,2) [2]};
+\legend{Critical, High, Medium, Low}
+\end{axis}
+\end{tikzpicture}
+\caption{Findings by CVSS rating for the three projects}
+\label{fig:sevchart}
+\end{figure}
+
+\subsection{Remediation Case Study}
+The \emph{Upgrade \& rescan} action was evaluated on the express boilerplate (24 runtime dependencies). Starting from its published dependency file, the top priority fix was applied repeatedly until no fixes remained. Each click upgraded one package to its latest npm version and scanned the project again (Figure~\ref{fig:trend}). Eleven upgrades took the project from a highest CVSS of 10.0 to no known vulnerabilities. The flat stretch at 7.5 is genuine: four packages each had a worst vulnerability of exactly 7.5, so the project's highest score only dropped once the last of them was fixed. The same effect was confirmed with the three bundled before/after files (Table~\ref{tab:steps}).
+
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}
+\begin{axis}[
+  width=\textwidth, height=7cm,
+  ylabel={Highest CVSS base score}, xlabel={Package upgraded before the scan},
+  ymin=0, ymax=10.8, ytick={0,2,4,6,8,10},
+  xtick={0,...,11},
+  xticklabels={start, mongoose, nodemailer, jsonwebtoken, compression, joi, moment, validator, express, morgan, passport, pm2},
+  xticklabel style={rotate=40, anchor=east, font=\scriptsize},
+  grid=major, grid style={gray!20},
+]
+\addplot[thick, blue!60!black, mark=*, nodes near coords, nodes near coords style={font=\scriptsize, above}] coordinates {
+  (0,10.0) (1,9.8) (2,8.1) (3,7.5) (4,7.5) (5,7.5) (6,7.5) (7,6.1) (8,5.3) (9,4.8) (10,4.3) (11,0.0)};
+\addplot[dashed, red!60, domain=0:11, samples=2] {9};
+\addplot[dashed, orange!80, domain=0:11, samples=2] {7};
+\addplot[dashed, yellow!50!orange, domain=0:11, samples=2] {4};
+\end{axis}
+\end{tikzpicture}
+\caption{Highest CVSS per scan while applying \emph{Upgrade \& rescan} to the express boilerplate (dashed lines: Critical, High and Medium thresholds)}
+\label{fig:trend}
+\end{figure}
+
+\begin{table}[H]
+\centering
+\small
+\caption{Before/after scans of the express boilerplate}
+\label{tab:steps}
+\begin{tabularx}{\textwidth}{>{\raggedright\arraybackslash}X c c c c}
+\toprule
+\textbf{Dependency file} & \textbf{Vulnerable} & \textbf{Findings (C/H/M/L)} & \textbf{Highest CVSS} & \textbf{Outdated} \\
+\midrule
+STEP 1 -- original, as published & 11 & 58 (6/14/34/4) & 10.0 & 24 \\
+STEP 2 -- mongoose, nodemailer, jsonwebtoken upgraded & 8 & 20 (0/6/11/3) & 7.5 & 21 \\
+STEP 3 -- every dependency on its latest version & 0 & 0 & -- & 0 \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\section{Analysis}\label{sec:analysis}
+\begin{itemize}
+  \item \textbf{Did we meet the objectives?} Yes. Objectives 1, 2, 3 and 5 are verified by the automated suite (Tables~\ref{tab:suite} and \ref{tab:cases}) and by the live scans, where every one of the 125 findings received an official CVSS score and every package received registry data. Objective 4 was verified end to end on the running application, including the remediation case study.
+  \item \textbf{Where did we exceed the plan?} The prototype listed license analysis and outdated-version detection as future work; both were delivered, together with the dependency graph, official CVSS scoring, CVSS v4.0 support, and the one-click remediation loop. Failure isolation proved valuable in practice: a registry outage or an unknown package degrades only the affected columns.
+  \item \textbf{What did the real projects show?} Old but popular projects carry serious risk: the express boilerplate had a CVSS 10.0 vulnerability in \texttt{mongoose}, and every one of its 24 dependencies was behind the latest release. Upgrading only the three packages with critical findings removed all criticals (10.0 $\rightarrow$ 7.5), which supports showing fixes in CVSS order. The license check also caught an AGPL-3.0 dependency (\texttt{pm2}) that a team shipping closed-source software would need to review.
+  \item \textbf{Limitations.} (1) Without a lockfile, a range such as \verb|^4.16.0| is checked as its lowest version, so results for ranges can over-report; (2) sub-dependencies appear in the graph but are not vulnerability-checked; (3) the highest-CVSS project score is a convention, not part of the CVSS specification, and CVSS measures severity, not the likelihood of exploitation in a particular project; (4) authentication and projects are mocked in the browser and CORS allows all origins, which is acceptable for local use but not for deployment; (5) the default license allow-list does not contain every permissive license, for example \texttt{MIT-0} is flagged for review until it is added to the policy file; (6) scans run inside the request, which suits typical files but would be slow for very large dependency lists; (7) the frontend has no automated tests beyond type checking.
+\end{itemize}
+
+% =====================================================================
+% CHAPTER 4
+% =====================================================================
+\chapter{Conclusion}
+
+\section{Summary of Work}
+PatchWatch turns a project's \texttt{package.json} into a prioritised security and health report. The backend parses the dependencies, checks each one against the live OSV.dev database, scores every finding with its official CVSS v3.1 or v4.0 base score, looks up the latest version and license of each package on the npm registry, builds a dependency graph and stores the scan. The React dashboard presents the highest CVSS score with its rating, priority fixes, CVSS charts, a timestamped trend, a dependency table and an interactive graph, and lets the user apply a fix and rescan in one click. The system was developed iteratively in five increments and is verified by 36 automated tests with 87\% coverage and by live scans of three public projects.
+
+\section{Key Findings}
+\begin{itemize}
+  \item A recognised scoring standard matters. Replacing the prototype's heuristic 0--100 score with CVSS made results comparable with other tools and easier to defend, and every live finding carried a CVSS vector.
+  \item Dependency risk is common in real projects: two of the three public projects had High findings and one had a CVSS 10.0, and nearly all of their direct dependencies were outdated.
+  \item Prioritising by CVSS is effective: upgrading 3 of 24 packages removed every critical finding in the case study, and eleven upgrades removed all known vulnerabilities.
+  \item Isolating external failures per package and labelling unchecked data honestly made the tool robust without hiding problems.
+  \item The modular service design paid off: registry enrichment, the graph and CVSS scoring were added in the final increment without changing the parser or the API contract for older scans.
+\end{itemize}
+
+\section{Future Work and Recommendations}
+\begin{itemize}
+  \item Parse \texttt{package-lock.json} to check the exact installed versions and all transitive dependencies; add \texttt{requirements.txt} and other ecosystems through OSV's multi-ecosystem API.
+  \item Add server-side accounts (hashed passwords, JWT) and a \texttt{Project} table so scans belong to users; restrict CORS.
+  \item Combine CVSS with exploit-likelihood data such as EPSS and known-exploited lists to rank fixes by real-world risk.
+  \item Upgrade to the smallest version that fixes all findings instead of the latest, and export the change as a pull request.
+  \item Run scans as background jobs with result caching for large projects; follow OSV pagination.
+  \item Add frontend component tests and a CI pipeline that runs the suites on every push.
+\end{itemize}
+
+\section{Final Remarks}
+The project showed that a useful security tool does not need to be large: by combining a public vulnerability database, a published scoring standard and the package registry behind a clear interface, PatchWatch answers the questions a team actually has: what is risky, what should be fixed first, and did the fix help. Building it incrementally, with tests at every stage and honest labelling of what is real and what is mocked, gave us a system we can explain and extend with confidence.
+
+% =====================================================================
+% BIBLIOGRAPHY
+% =====================================================================
+\begin{thebibliography}{OWA21}
+\addcontentsline{toc}{chapter}{Bibliography}
+
+\bibitem[OSV25]{osv}
+Google Open Source Security Team.
+\newblock \emph{OSV: Open Source Vulnerabilities -- API documentation}.
+\newblock \url{https://osv.dev/docs/}, 2025.
+
+\bibitem[FIR19]{cvss31}
+FIRST.Org, Inc.
+\newblock \emph{Common Vulnerability Scoring System v3.1: Specification Document}.
+\newblock \url{https://www.first.org/cvss/v3.1/specification-document}, 2019.
+
+\bibitem[FIR23]{cvss40}
+FIRST.Org, Inc.
+\newblock \emph{Common Vulnerability Scoring System Version 4.0: Specification Document}.
+\newblock \url{https://www.first.org/cvss/v4.0/specification-document}, 2023.
+
+\bibitem[Git25a]{ghsa}
+GitHub.
+\newblock \emph{GitHub Advisory Database}.
+\newblock \url{https://github.com/advisories}, 2025.
+
+\bibitem[Git25b]{dependabot}
+GitHub.
+\newblock \emph{About Dependabot alerts}.
+\newblock \url{https://docs.github.com/en/code-security/dependabot}, 2025.
+
+\bibitem[npm25a]{npmaudit}
+npm, Inc.
+\newblock \emph{npm-audit: Run a security audit}.
+\newblock \url{https://docs.npmjs.com/cli/commands/npm-audit}, 2025.
+
+\bibitem[npm25b]{npmregistry}
+npm, Inc.
+\newblock \emph{npm public registry API}.
+\newblock \url{https://github.com/npm/registry/blob/main/docs/REGISTRY-API.md}, 2025.
+
+\bibitem[Goo25]{osvscanner}
+Google.
+\newblock \emph{OSV-Scanner}.
+\newblock \url{https://google.github.io/osv-scanner/}, 2025.
+
+\bibitem[OWA21]{owasp}
+OWASP Foundation.
+\newblock \emph{OWASP Top 10:2021 -- A06 Vulnerable and Outdated Components}.
+\newblock \url{https://owasp.org/Top10/A06_2021-Vulnerable_and_Outdated_Components/}, 2021.
+
+\bibitem[PM19]{pressman}
+Roger~S. Pressman and Bruce~R. Maxim.
+\newblock \emph{Software Engineering: A Practitioner's Approach}.
+\newblock McGraw-Hill Education, 9th edition, 2019.
+
+\bibitem[Obj17]{uml}
+Object Management Group.
+\newblock \emph{OMG Unified Modeling Language (UML), Version 2.5.1}.
+\newblock \url{https://www.omg.org/spec/UML/2.5.1}, 2017.
+
+\bibitem[Pre13]{semver}
+Tom Preston-Werner.
+\newblock \emph{Semantic Versioning 2.0.0}.
+\newblock \url{https://semver.org/}, 2013.
+
+\bibitem[SPD25]{spdx}
+The Linux Foundation.
+\newblock \emph{SPDX License List}.
+\newblock \url{https://spdx.org/licenses/}, 2025.
+
+\bibitem[Red25]{cvsslib}
+Red Hat Product Security.
+\newblock \emph{cvss: CVSS2/3/4 library for Python}.
+\newblock \url{https://github.com/RedHatProductSecurity/cvss}, 2025.
+
+\bibitem[Ram25]{fastapi}
+Sebasti\'an Ram\'irez.
+\newblock \emph{FastAPI documentation}.
+\newblock \url{https://fastapi.tiangolo.com/}, 2025.
+
+\bibitem[SQL25]{sqlalchemy}
+SQLAlchemy authors.
+\newblock \emph{SQLAlchemy 2.1 documentation}.
+\newblock \url{https://docs.sqlalchemy.org/}, 2025.
+
+\bibitem[Met25]{react}
+Meta Open Source.
+\newblock \emph{React documentation}.
+\newblock \url{https://react.dev/}, 2025.
+
+\bibitem[FLH+16]{cytoscape}
+Max Franz, Christian~T. Lopes, Gerardo Huck, Yue Dong, Onur Sumer, and Gary~D. Bader.
+\newblock Cytoscape.js: a graph theory library for visualisation and analysis.
+\newblock \emph{Bioinformatics}, 32(2):309--311, 2016.
+
+\end{thebibliography}
+
+\end{document}
